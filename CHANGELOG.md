@@ -1,3 +1,11 @@
+# 1.0.1
+
+- 随 Thunderstore 发行包一并附带完整可复现 MIT 源码目录（`Source/`，含构建与打包脚本 `Source/BUILD.md`、`Source/package.py`）；运行逻辑与 `1.0.0` 一致，仍不包含第三方动画/音频资源包。
+
+## English
+
+- Bundles the complete reproducible MIT source tree under `Source/` inside the Thunderstore release archive (including `Source/BUILD.md` and `Source/package.py`). No runtime behavior changes from `1.0.0`; third-party asset bundles remain excluded.
+
 # 1.0.0
 
 - 首个 V81 独立公开版。保留八种额外动作、轮盘与自定义牌文，按键可在配置文件中修改。

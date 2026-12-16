@@ -58,5 +58,5 @@ The host can play without the mod. Only paired players with the fork installed c
 - [Sligili / More Emotes](https://thunderstore.io/c/lethal-company/p/Sligili/More_Emotes/) · original emote concept and assets credited by the upstream project.
 - [ALAN_TEAM / BetterEmotesV81](https://github.com/AlanCratys/BetterEmotesV81) · independent V81 changes, documentation and original icon. Please report fork issues [here](https://github.com/AlanCratys/BetterEmotesV81/issues).
 
-代码按 MIT 开源。第三方资源由各自权利人保留权利。本项目的开发、文档与图标绘制使用了 AI 辅助。
-Code is available under MIT. Third-party assets are excluded. AI assisted development, documentation and original icon design.
+代码按 MIT 开源，完整可复现源码随包附于 `Source/`（详见 `Source/BUILD.md`）。第三方资源由各自权利人保留权利。本项目的开发、文档与图标绘制使用了 AI 辅助。
+Code is available under MIT with reproducible source included in `Source/` (see `Source/BUILD.md`). Third-party assets are excluded. AI assisted development, documentation and original icon design.

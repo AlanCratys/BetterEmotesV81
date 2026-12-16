@@ -8,6 +8,6 @@ dotnet run --project Tests/Checks.csproj -c Release
 python package.py artifacts/release/BetterEmotesV81.dll
 ```
 
-Set LC_GAME to the game installation directory and BEPINEX_CORE to the loader core directory. Packaging uses Python 3.11 or newer. The tests simulate transports and game objects. Follow README for runtime setup. Do not package any imported resources. The optional icon script uses Pillow and an installed copy of Consolas Bold on Windows.
+Set LC_GAME to the game installation directory and BEPINEX_CORE to the loader core directory. Run commands from either the repository root or the packaged `Source/` directory. Packaging uses Python 3.11 or newer; `package.py` bundles the clean MIT `Source/` tree while strictly excluding imported third-party bundles. The tests simulate transports and game objects. Follow README for runtime setup. Do not package any imported resources. The optional icon script uses Pillow and an installed copy of Consolas Bold on Windows.
 
 For multiplayer checks, use one host without BetterEmotes and two guests with this fork. Check gesture start and stop, non-ASCII sign text, replay after reconnect and the unmodified host view. Test Steam separately with three accounts. Local loopback is a separate transport.
