@@ -4,8 +4,8 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "ALAN_TEAM"
 name = "BetterEmotesV81"
-versionNumber = "1.0.1"
-description = "V81 · 按 V 打开表情轮盘，竖中指、敬礼、跳舞或举牌写字。需手动导入原版 1.5.8 的两个资源文件。Independent fork with 8 emotes and custom signs. Manual setup required. Bring both bundles from BetterEmotes 1.5.8."
+versionNumber = "1.1.0"
+description = "V81 · 按 V 选动作，按 0 写牌。内置八种动作，可沿用 BetterEmotes 1.5.8 资源。Hold V for eight extra gestures or press 0 to write a sign. No asset download required. Optional 1.5.8 visuals."
 websiteUrl = "https://github.com/AlanCratys/BetterEmotesV81"
 containsNsfwContent = false
 

@@ -18,6 +18,7 @@ namespace BetterEmote.AssetScripts
         private TMP_InputField inputField;
 
         private TMP_Text previewText;
+        private TMP_FontAsset previewFont, inputFont;
 
         private Text charactersLeftText;
         private Text submitText;
@@ -32,6 +33,8 @@ namespace BetterEmote.AssetScripts
         {
             Plugin.Debug("SignUI.Awake()");
             FindComponents();
+            previewFont = previewText?.font;
+            inputFont = inputField?.textComponent?.font;
             submitButton?.onClick?.AddListener(new UnityAction(this.SubmitText));
             cancelButton?.onClick?.AddListener(delegate ()
             {
@@ -61,6 +64,7 @@ namespace BetterEmote.AssetScripts
             {
                 inputField.Select();
                 inputField.text = string.Empty;
+                UpdateCharactersLeftText();
             }
             if (previewText != null)
             {
@@ -135,6 +139,9 @@ namespace BetterEmote.AssetScripts
             Plugin.Debug($"SignUI.UpdatePreviewText({text})");
             if (previewText != null)
             {
+                previewText.richText = false;
+                previewText.font = Assets.SignFont.For(previewFont, text);
+                if (inputField && inputFont) inputField.textComponent.font = Assets.SignFont.For(inputFont, text);
                 previewText.text = text;
             }
         }

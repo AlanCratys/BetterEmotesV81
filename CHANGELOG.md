@@ -1,3 +1,17 @@
+# 1.1.0
+
+- 装好插件就能使用八种额外动作、双手变体、轮盘和举牌。拍手音效由程序合成。
+- 保留 BetterEmotes 1.5.8 双包支持。队友可以选择不同动作来源，已有资源默认优先。
+- 举牌时会尝试使用系统中文字体，减少中文显示为方框的情况。
+- 修正鼠标回到轮盘中心后仍可能触发上一个动作的问题。
+
+## English
+
+- Built-in gestures, variants, wheel, sign and synthesized claps work without imported assets.
+- Optional BetterEmotes 1.5.8 visuals take priority by default. Paired V81 clients can choose independently.
+- Signs can use an installed Chinese font when the game font lacks a character.
+- Returning to the center of the wheel clears the last selection.
+
 # 1.0.1
 
 - 随 Thunderstore 发行包一并附带完整可复现 MIT 源码目录（`Source/`，含构建与打包脚本 `Source/BUILD.md`、`Source/package.py`）；运行逻辑与 `1.0.0` 一致，仍不包含第三方动画/音频资源包。

@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework></PropertyGroup>
-  <ItemGroup><Compile Include="../BetterEmote/Netcode/EmoteSession.cs" /><Compile Include="../BetterEmote/Netcode/IPeerTransport.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../BetterEmote/Assets/Motion.cs" /><Compile Include="../BetterEmote/Netcode/EmoteSession.cs" /><Compile Include="../BetterEmote/Netcode/IPeerTransport.cs" /></ItemGroup>
 </Project>

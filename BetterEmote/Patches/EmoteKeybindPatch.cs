@@ -1,3 +1,4 @@
+using BetterEmote.Assets;
 using BetterEmote.AssetScripts;
 using BetterEmote.Utils;
 using GameNetcodeStuff;
@@ -23,10 +24,12 @@ namespace BetterEmote.Patches
 
         private static void EnsureWheel()
         {
-            if (SelectionWheel != null || WheelPrefab == null) return;
+            if (SelectionWheel != null) return;
             var canvas = Canvas();
             if (canvas == null) return;
-            SelectionWheel = UnityEngine.Object.Instantiate(WheelPrefab, canvas).AddComponent<EmoteWheel>();
+            var wheel = AssetProvider.External ? UnityEngine.Object.Instantiate(WheelPrefab, canvas) : BuiltInUI.Wheel(canvas);
+            wheel.SetActive(false);
+            SelectionWheel = wheel.AddComponent<EmoteWheel>();
         }
 
         internal static void EnsureInput(PlayerControllerB player)
@@ -34,8 +37,8 @@ namespace BetterEmote.Patches
             if (LocalPlayer.CustomSignInputField == null)
             {
                 var canvas = Canvas();
-                if (canvas == null || LocalPlayer.SignUIPrefab == null) return;
-                var signUi = UnityEngine.Object.Instantiate(LocalPlayer.SignUIPrefab, canvas);
+                if (canvas == null) return;
+                var signUi = AssetProvider.External ? UnityEngine.Object.Instantiate(LocalPlayer.SignUIPrefab, canvas) : BuiltInUI.SignInput(canvas);
                 signUi.SetActive(false);
                 LocalPlayer.CustomSignInputField = signUi.AddComponent<SignUI>();
             }

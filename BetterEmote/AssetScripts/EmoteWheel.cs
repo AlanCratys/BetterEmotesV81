@@ -1,3 +1,5 @@
+using BetterEmote.Assets;
+using Motion = BetterEmote.Assets.Motion;
 using System;
 using UnityEngine;
 using UnityEngine.UI;
@@ -88,19 +90,9 @@ namespace BetterEmote.AssetScripts
             {
                 joystick = null;
             }
-            float screen = Screen.width / Screen.height;
-            if (screen >= 16 / 9)
-            {
-                // Wide aspect ratio calcualte off height
-                ignoreRadius = Screen.height * 0.365f / 2;
-                stopRadius = Screen.height * 0.729f / 2;
-            }
-            else
-            {
-                // Vertical aspect calcualte off width
-                ignoreRadius = Screen.width * 0.183f / 2;
-                stopRadius = Screen.width * 0.368f / 2;
-            }
+            float size = Mathf.Min(Screen.height, Screen.width);
+            ignoreRadius = size * .1825f;
+            stopRadius = size * .3645f;
         }
 
         private void findGraphics()
@@ -164,31 +156,26 @@ namespace BetterEmote.AssetScripts
             Vector2 diff = usingJoystick ? joystick.ReadValue() : Mouse.current.position.ReadValue() - centerScreen;
             float distance = diff.sqrMagnitude;
             float minimum = usingJoystick ? WheelMovementOffset / 100f : WheelMovementOffset;
-            if (distance < minimum * minimum) return;
+            if (distance < minimum * minimum)
+            {
+                lastDirection = Vector2.zero;
+                stopEmote = false;
+                if (selectionBlock && selectionBlock.gameObject.activeSelf) selectionBlock.gameObject.SetActive(false);
+                return;
+            }
             if (diff == lastDirection && usingJoystick == lastInputController) return;
             lastDirection = diff;
             lastInputController = usingJoystick;
             float deadzone = usingJoystick ? Settings.ControllerDeadzone : ignoreRadius;
             bool isCenter = usingJoystick ? distance <= deadzone * deadzone : distance < deadzone * deadzone;
             bool isOuter = !usingJoystick && distance >= stopRadius * stopRadius;
-            int corner = diff.x > 0 ? diff.y > 0 ? 1 : 4 : diff.y > 0 ? 2 : 3;
-            float num = 180 * (corner - (corner > 2 ? 2 : 1));
-            angle = Mathf.Atan(diff.y / diff.x) * 57.295776f + num;
-            if (angle == 90f)
-            {
-                angle = 270f;
-            }
-            else if (angle == 270f)
-            {
-                angle = 90f;
-            }
-            float num2 = 360 / TotalBlocks;
-            currentBlock = Mathf.RoundToInt((angle - num2 * 1.5f) / num2);
+            angle = Mathf.Atan2(diff.y, diff.x) * Mathf.Rad2Deg;
+            currentBlock = Motion.Sector(angle) - 1;
             stopEmote = isOuter && Settings.StopOnOuter;
             bool show = !isCenter && !stopEmote;
             if (selectionBlock == null) return;
             if (selectionBlock.gameObject.activeSelf != show) selectionBlock.gameObject.SetActive(show);
-            if (show) selectionBlock.localRotation = Quaternion.Euler(transform.rotation.z, transform.rotation.y, num2 * currentBlock);
+            if (show) selectionBlock.localRotation = Quaternion.Euler(transform.rotation.z, transform.rotation.y, 45f * currentBlock);
         }
 
         public void alterPage(int byValue)
@@ -218,7 +205,7 @@ namespace BetterEmote.AssetScripts
         {
             Plugin.Trace($"EmoteWheel.displayEmoteInfo({selectedEmoteID})");
             var bind = new InputBind("", "");
-            string emoteName = "Empty";
+            string emoteName = AssetProvider.External ? "Empty" : "EMOTES";
             if (selectedEmoteID > 0 && selectedEmoteID <= EmoteDefs.getEmoteCount())
             {
                 var emote = (Emote)selectedEmoteID;

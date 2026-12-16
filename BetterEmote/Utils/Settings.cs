@@ -1,3 +1,4 @@
+using BetterEmote.Assets;
 using BepInEx.Configuration;
 using System;
 
@@ -11,6 +12,7 @@ namespace BetterEmote.Utils
         private static readonly string EmoteSettingsLabel = "Emote Settings";
         private static readonly string DebugSettingsLabel = "Debug Settings";
 
+        internal static AssetSourceMode AssetSource;
         public static bool Debug = false;
         public static bool Trace = false;
 
@@ -95,6 +97,8 @@ namespace BetterEmote.Utils
 
         public static void LoadFromConfig(ConfigFile config)
         {
+            AssetSource = config.Bind("Assets", "AssetSource", AssetSourceMode.Auto,
+                "Auto prefers both valid BetterEmotes 1.5.8 bundles. BuiltIn ignores them. ExternalOnly requires them. Restart after changing.").Value;
             EnabledList = new bool[EmoteDefs.getEmoteCount() + 1];
             DefaultInputList = new InputBind[EmoteDefs.getEmoteCount() + 1];
             foreach (var emote in EmoteDefs.All)

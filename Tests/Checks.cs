@@ -1,3 +1,4 @@
+using BetterEmote.Assets;
 using System.Threading;
 using System;
 using System.Collections.Generic;
@@ -33,6 +34,20 @@ static class Checks
 
     static void Main()
     {
+        Assert(!Motion.UseExternal(AssetSourceMode.BuiltIn, () => throw new Exception()), "BuiltIn never touches bundles");
+        Assert(Motion.UseExternal(AssetSourceMode.Auto, () => true), "Auto selects a complete pair");
+        Assert(!Motion.UseExternal(AssetSourceMode.Auto, () => false), "Auto falls back");
+        Assert(!Motion.UseExternal(AssetSourceMode.ExternalOnly, () => false), "external load failure");
+        Assert(Enumerable.Range(0,8).All(i=> Motion.Sector(i*45+22.5f)==i &&
+            Motion.Sector(i*45-360)==i), "wheel centers and boundaries");
+        Assert(Motion.Blend(float.NaN)==0 && Motion.Blend(0)==0 && Motion.Blend(.09f)==.5f &&
+            Motion.Blend(1)==1, "pose blend limits");
+        var clap = Motion.Clap(0);
+        var alternate = Motion.Clap(1);
+        Assert(clap.SequenceEqual(Motion.Clap(0)) && !clap.Take(1024).SequenceEqual(alternate.Take(1024)), "distinct repeatable claps");
+        foreach (var samples in new[]{clap,alternate})
+            Assert(samples.All(x=>Math.Abs(x)<=.88f) && samples.Max(x=>Math.Abs(x))>.8f &&
+                Math.Abs(samples.Average())<.0001f, "PCM finite, centered and bounded");
         var self = new PlayerControllerB {playerSteamId=100, actualClientId=1, IsOwner=true};
         var peer = new PlayerControllerB {playerSteamId=200, actualClientId=0};
         var stock = new PlayerControllerB {playerSteamId=300, actualClientId=0};
@@ -140,7 +155,7 @@ static class Checks
         EmoteSession.Tick();
         Assert(SteamPeerTransport.Latest==livePipe, "timeout cannot reopen stale pipe");
         EmoteSession.Detach();
-        Console.WriteLine($"{count} offline session assertions passed; transport simulated");
+        Console.WriteLine($"{count} offline assertions passed; transport simulated");
     }
 }
 

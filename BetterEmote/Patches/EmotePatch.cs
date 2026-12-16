@@ -1,3 +1,4 @@
+using BetterEmote.Assets;
 using BetterEmote.AssetScripts;
 using BetterEmote.Netcode;
 using BetterEmote.Utils;
@@ -22,8 +23,10 @@ namespace BetterEmote.Patches
             public ulong ClientId, SteamId;
             public TextMeshPro SignTarget;
             public string OriginalSignText;
+            public TMP_FontAsset OriginalFont;
             public bool OriginalSignRichText;
             public byte[] SignText;
+            public ProceduralEmoteRig Motion;
             public MeshRenderer Sign;
             public Transform Spine;
             public GameObject Label;
@@ -44,8 +47,11 @@ namespace BetterEmote.Patches
                     {
                         var rig = player.transform.Find("ScavengerModel/metarig");
                         if (rig == null) return;
-                        if (rig.Find("Sign") == null && LocalPlayer.SignPrefab != null)
-                            LocalPlayer.SpawnSign(player);
+                        if (rig.Find("Sign") == null)
+                        {
+                            if (AssetProvider.External) LocalPlayer.SpawnSign(player);
+                            else BuiltInProps.Sign(player, rig);
+                        }
                         var prop = rig.Find("Sign");
                         Sign = prop?.GetComponent<MeshRenderer>();
                         Label = prop?.Find("Text")?.gameObject;
@@ -57,8 +63,11 @@ namespace BetterEmote.Patches
                 else if (IsLocal && id == (int)Emote.Prisyadka)
                 {
                     const string path = "ScavengerModel/LEGS";
-                    if (player.transform.Find(path) == null && LocalPlayer.LegsPrefab != null)
-                        LocalPlayer.SpawnLegs(player);
+                    if (player.transform.Find(path) == null)
+                    {
+                        if (AssetProvider.External) LocalPlayer.SpawnLegs(player);
+                        else BuiltInProps.Legs(player);
+                    }
                     Legs = player.transform.Find(path)?.GetComponent<SkinnedMeshRenderer>();
                     LocalPlayer.UpdateLegsMaterial(player);
                     if (Legs != null) Legs.enabled = true;
@@ -117,7 +126,7 @@ namespace BetterEmote.Patches
             if (id == 0) return Restore(p);
             if (!IsCustom(id) || !p.isPlayerControlled || p.isPlayerDead || p.playerBodyAnimator == null) return false;
             var animator = p.playerBodyAnimator;
-            var controller = isLocal ? local : others;
+            var controller = AssetProvider.External ? (isLocal ? local : others) : animator.runtimeAnimatorController;
             if (controller == null) return false;
             if (active.TryGetValue(p, out var state) &&
                 (state.ClientId != p.actualClientId || state.SteamId != p.playerSteamId || state.IsLocal != isLocal || animator.runtimeAnimatorController != state.Installed))
@@ -136,11 +145,11 @@ namespace BetterEmote.Patches
                     SteamId = p.playerSteamId
                 };
                 active.Add(p, state);
-                animator.runtimeAnimatorController = controller;
+                if (AssetProvider.External) animator.runtimeAnimatorController = controller;
             }
             RestoreSpeed(p, state);
             if (IsSign(state.Id) && !IsSign(id)) RestoreSign(state);
-            if (isLocal && (IsSign(id) || id == (int)Emote.Prisyadka)) LocalPlayer.PrepareArms(p);
+            if (AssetProvider.External && isLocal && (IsSign(id) || id == (int)Emote.Prisyadka)) LocalPlayer.PrepareArms(p);
             // A replay can carry sign text immediately after its action, in the same tick.
             if (state.Id != id && !(IsSign(state.Id) && IsSign(id)))
             {
@@ -155,7 +164,8 @@ namespace BetterEmote.Patches
                 p.movementSpeed = state.AppliedSpeed;
                 state.ChangedSpeed = true;
             }
-            animator.SetInteger(EmoteNumber, id);
+            if (AssetProvider.External) animator.SetInteger(EmoteNumber, id);
+            else state.Motion = ProceduralEmoteRig.Play(p, id, isLocal, state.Sign?.transform);
             p.performingEmote = true;
             return true;
         }
@@ -184,9 +194,11 @@ namespace BetterEmote.Patches
                 if (target == null) return false;
                 state.SignTarget = target;
                 state.OriginalSignText = target.text;
+                state.OriginalFont = target.font;
                 state.OriginalSignRichText = target.richText;
             }
             state.SignTarget.richText = false;
+            state.SignTarget.font = SignFont.For(state.OriginalFont, value);
             state.SignTarget.text = value;
             state.SignText = bytes;
             return true;
@@ -197,10 +209,12 @@ namespace BetterEmote.Patches
             if (state.SignTarget != null)
             {
                 state.SignTarget.richText = state.OriginalSignRichText;
+                state.SignTarget.font = state.OriginalFont;
                 state.SignTarget.text = state.OriginalSignText;
             }
             state.SignTarget = null;
             state.OriginalSignText = null;
+            state.OriginalFont = null;
             state.SignText = null;
         }
 
@@ -226,7 +240,8 @@ namespace BetterEmote.Patches
             RestoreSign(state);
             if (p == null) return true;
             var animator = p.playerBodyAnimator;
-            if (animator != null && animator.runtimeAnimatorController == state.Installed)
+            if (state.Motion) state.Motion.enabled = false;
+            if (AssetProvider.External && animator != null && animator.runtimeAnimatorController == state.Installed)
             {
                 animator.SetInteger(EmoteNumber, 0);
                 animator.runtimeAnimatorController = state.Original;
@@ -274,6 +289,7 @@ namespace BetterEmote.Patches
                 else Restore(__instance);
                 return;
             }
+            if (!AssetProvider.External) return;
             if (IsSign(state.Id) && state.Sign != null && state.Spine != null)
                 state.Sign.transform.localPosition = state.Spine.localPosition;
             if (state.IsLocal && LocalPlayer.lockedArmsTarget != null && LocalPlayer.freeArmsTarget != null)

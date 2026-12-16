@@ -20,7 +20,17 @@ def collect_source_paths(root: Path) -> list[str]:
             and not FORBIDDEN_PARTS.intersection(p.relative_to(root).parts)
             and p.name not in FORBIDDEN_NAMES
         )
+    # Include new source files in a local preview before they are committed.
+    source = {f.relative_to(root).as_posix() for folder in ("BetterEmote", "Tests")
+              for f in (root / folder).rglob("*.cs") if not FORBIDDEN_PARTS.intersection(f.relative_to(root).parts)}
+    paths = sorted(set(paths) | source)
     for rel in paths:
+        if (root / rel).is_symlink() or not (root / rel).resolve().is_relative_to(root):
+            raise ValueError(f"Unexpected source link: {rel}")
+        if not rel.endswith((".cs", ".csproj", ".sln", ".py", ".md", ".toml")) and rel not in {
+            "ModPackage/manifest.json", "LICENSE", ".gitignore", "thunderstore/icon.png"
+        }:
+            raise ValueError(f"Unexpected source file: {rel}")
         parts = set(Path(rel).parts)
         lower = rel.lower()
         name = Path(rel).name
