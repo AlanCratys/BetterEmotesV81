@@ -1,3 +1,8 @@
+# 1.1.1
+
+- 精简安装包，源码和构建工具移至 GitHub。游戏功能和配置保持不变。
+- Smaller install. Source and build tools are on GitHub. Gameplay and settings are unchanged.
+
 # 1.1.0
 
 - 装好插件就能使用八种额外动作、双手变体、轮盘和举牌。拍手音效由程序合成。

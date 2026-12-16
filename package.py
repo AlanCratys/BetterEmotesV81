@@ -1,45 +1,7 @@
-"""Build a distribution from an explicit allowlist plus clean MIT Source/. Never copy imported bundles."""
+"""Build a distribution from an explicit allowlist for the runtime ZIP. Never copy imported bundles."""
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
-import hashlib, json, subprocess, sys, tomllib
-
-FORBIDDEN_PARTS = {"LOCAL-TEST-ONLY", "artifacts", "dist", "bin", "obj", ".git", "__pycache__"}
-FORBIDDEN_NAMES = {"animatorbundle", "animationsbundle", "HANDOFF.md", "BUILD-V81.md", "PERFORMANCE-V81.md"}
-FORBIDDEN_SUFFIXES = (".dll", ".zip", ".pdb", ".log", ".ttf", ".otf", ".ttc")
-
-
-def collect_source_paths(root: Path) -> list[str]:
-    if (root / ".git").exists():
-        raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode("utf-8")
-        paths = [p for p in raw.split("\0") if p]
-    else:
-        paths = sorted(
-            p.relative_to(root).as_posix()
-            for p in root.rglob("*")
-            if p.is_file()
-            and not FORBIDDEN_PARTS.intersection(p.relative_to(root).parts)
-            and p.name not in FORBIDDEN_NAMES
-        )
-    # Include new source files in a local preview before they are committed.
-    source = {f.relative_to(root).as_posix() for folder in ("BetterEmote", "Tests")
-              for f in (root / folder).rglob("*.cs") if not FORBIDDEN_PARTS.intersection(f.relative_to(root).parts)}
-    paths = sorted(set(paths) | source)
-    for rel in paths:
-        if (root / rel).is_symlink() or not (root / rel).resolve().is_relative_to(root):
-            raise ValueError(f"Unexpected source link: {rel}")
-        if not rel.endswith((".cs", ".csproj", ".sln", ".py", ".md", ".toml")) and rel not in {
-            "ModPackage/manifest.json", "LICENSE", ".gitignore", "thunderstore/icon.png"
-        }:
-            raise ValueError(f"Unexpected source file: {rel}")
-        parts = set(Path(rel).parts)
-        lower = rel.lower()
-        name = Path(rel).name
-        if FORBIDDEN_PARTS.intersection(parts) or name in FORBIDDEN_NAMES or lower.endswith(FORBIDDEN_SUFFIXES):
-            raise ValueError(f"Forbidden file in Source/: {rel}")
-        if "animatorbundle" in lower or "animationsbundle" in lower or "local-test-only" in lower:
-            raise ValueError(f"Forbidden asset path in Source/: {rel}")
-    return sorted(paths)
-
+import hashlib, json, sys, tomllib
 
 root = Path(__file__).resolve().parent
 dll = Path(sys.argv[1]).resolve()
@@ -61,10 +23,6 @@ assert files["icon.png"].read_bytes()[16:24] == (256).to_bytes(4, "big") * 2
 dll_target = "BepInEx/plugins/BetterEmotesV81/BetterEmotesV81.dll"
 files[dll_target] = dll
 
-source_paths = collect_source_paths(root)
-for rel in source_paths:
-    files[f"Source/{rel}"] = root / rel
-
 out = root / "dist" / f'{p["namespace"]}-{p["name"]}-{p["versionNumber"]}.zip'
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out, "x") as z:
@@ -74,7 +32,6 @@ with ZipFile(out, "x") as z:
 with ZipFile(out) as z:
     names = z.namelist()
     assert z.testzip() is None and names == list(files)
-    assert "Source/BUILD.md" in names and "Source/package.py" in names
     assert [n for n in names if n.lower().endswith(".dll")] == [dll_target]
     assert not any(
         "animatorbundle" in n.lower() or "animationsbundle" in n.lower() or "local-test-only" in n.lower()
