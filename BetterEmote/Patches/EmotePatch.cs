@@ -1,0 +1,304 @@
+using BetterEmote.AssetScripts;
+using BetterEmote.Netcode;
+using BetterEmote.Utils;
+using GameNetcodeStuff;
+using HarmonyLib;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace BetterEmote.Patches
+{
+    internal static class EmotePatch
+    {
+        private sealed class Active
+        {
+            public RuntimeAnimatorController Original, Installed;
+            public float Speed, AppliedSpeed;
+            public bool ChangedSpeed;
+            public bool IsLocal;
+            public int Id;
+            public ulong ClientId, SteamId;
+            public TextMeshPro SignTarget;
+            public string OriginalSignText;
+            public bool OriginalSignRichText;
+            public byte[] SignText;
+            public MeshRenderer Sign;
+            public Transform Spine;
+            public GameObject Label;
+            public SkinnedMeshRenderer Legs;
+
+            public void HideProps()
+            {
+                if (Sign != null) Sign.enabled = false;
+                if (Label != null) Label.SetActive(false);
+                if (Legs != null) Legs.enabled = false;
+            }
+
+            public void ShowProps(PlayerControllerB player, int id)
+            {
+                if (IsSign(id))
+                {
+                    if (Sign == null)
+                    {
+                        var rig = player.transform.Find("ScavengerModel/metarig");
+                        if (rig == null) return;
+                        if (rig.Find("Sign") == null && LocalPlayer.SignPrefab != null)
+                            LocalPlayer.SpawnSign(player);
+                        var prop = rig.Find("Sign");
+                        Sign = prop?.GetComponent<MeshRenderer>();
+                        Label = prop?.Find("Text")?.gameObject;
+                        Spine = rig.Find("spine");
+                    }
+                    if (Sign != null) Sign.enabled = true;
+                    if (Label != null) Label.SetActive(true);
+                }
+                else if (IsLocal && id == (int)Emote.Prisyadka)
+                {
+                    const string path = "ScavengerModel/LEGS";
+                    if (player.transform.Find(path) == null && LocalPlayer.LegsPrefab != null)
+                        LocalPlayer.SpawnLegs(player);
+                    Legs = player.transform.Find(path)?.GetComponent<SkinnedMeshRenderer>();
+                    LocalPlayer.UpdateLegsMaterial(player);
+                    if (Legs != null) Legs.enabled = true;
+                }
+            }
+        }
+
+        internal static RuntimeAnimatorController local, others;
+        private static readonly Dictionary<PlayerControllerB, Active> active = new();
+        private static readonly int EmoteNumber = Animator.StringToHash("emoteNumber");
+
+        internal static bool IsCustom(int id) => id is >= 3 and <= 10 or 1003 or 1004 or 1010;
+        internal static bool IsSign(int id) => id is (int)Emote.Sign or (int)AltEmote.Sign_Text;
+
+        [HarmonyPatch(typeof(PlayerControllerB), "Start"), HarmonyPostfix]
+        private static void AttachAudio(PlayerControllerB __instance)
+        {
+            var rig = __instance.transform.Find("ScavengerModel/metarig");
+            if (rig == null) return;
+            if (rig.GetComponent<CustomAudioAnimationEvent>() == null)
+                rig.gameObject.AddComponent<CustomAudioAnimationEvent>().player = __instance;
+        }
+
+        [HarmonyPatch(typeof(PlayerControllerB), "PerformEmote"), HarmonyPrefix]
+        private static bool PerformPrefix(PlayerControllerB __instance, int emoteID, ref InputAction.CallbackContext context)
+        {
+            if (!IsCustom(emoteID))
+            {
+                if (context.performed && __instance == GameValues.localPlayerController) StopLocal(__instance);
+                return true;
+            }
+            var p = __instance;
+            if (p != GameValues.localPlayerController || !p.IsOwner || !p.isPlayerControlled || Settings.DisableModelOverride
+                || p.isPlayerDead || p.isClimbingLadder || p.inTerminalMenu || p.inSpecialInteractAnimation
+                || (p.isTypingChat && emoteID != 1010) || p.quickMenuManager?.isMenuOpen == true)
+                return false;
+            if (p.timeSinceStartingEmote < Settings.EmoteCooldown && emoteID != 1010) return false;
+            if (active.TryGetValue(p, out var previous) && emoteID is 3 or 4 && EmoteDefs.normalizeEmoteNumber(previous.Id) == emoteID)
+                emoteID = previous.Id == emoteID ? emoteID + 1000 : emoteID;
+
+            if (!Apply(p, emoteID, true)) return false;
+            p.timeSinceStartingEmote = 0f;
+            if (emoteID == (int)Emote.Sign)
+            {
+                EmoteKeybindPatch.EnsureInput(p);
+                if (LocalPlayer.CustomSignInputField != null)
+                    LocalPlayer.CustomSignInputField.gameObject.SetActive(true);
+            }
+            EmoteSession.Move(emoteID);
+            return false;
+        }
+
+        internal static bool Apply(PlayerControllerB p, int id, bool isLocal = false)
+        {
+            if (p == null) return false;
+            if (id == 0) return Restore(p);
+            if (!IsCustom(id) || !p.isPlayerControlled || p.isPlayerDead || p.playerBodyAnimator == null) return false;
+            var animator = p.playerBodyAnimator;
+            var controller = isLocal ? local : others;
+            if (controller == null) return false;
+            if (active.TryGetValue(p, out var state) &&
+                (state.ClientId != p.actualClientId || state.SteamId != p.playerSteamId || state.IsLocal != isLocal || animator.runtimeAnimatorController != state.Installed))
+            {
+                Restore(p);
+                state = null;
+            }
+            if (state == null)
+            {
+                state = new Active
+                {
+                    Original = animator.runtimeAnimatorController,
+                    Installed = controller,
+                    IsLocal = isLocal,
+                    ClientId = p.actualClientId,
+                    SteamId = p.playerSteamId
+                };
+                active.Add(p, state);
+                animator.runtimeAnimatorController = controller;
+            }
+            RestoreSpeed(p, state);
+            if (IsSign(state.Id) && !IsSign(id)) RestoreSign(state);
+            if (isLocal && (IsSign(id) || id == (int)Emote.Prisyadka)) LocalPlayer.PrepareArms(p);
+            // A replay can carry sign text immediately after its action, in the same tick.
+            if (state.Id != id && !(IsSign(state.Id) && IsSign(id)))
+            {
+                state.HideProps();
+                state.ShowProps(p, id);
+            }
+            state.Id = id;
+            if (isLocal && !Settings.DisableSpeedChange && id is (int)Emote.Griddy or (int)Emote.Prisyadka)
+            {
+                state.Speed = p.movementSpeed;
+                state.AppliedSpeed = state.Speed * (id == (int)Emote.Griddy ? Settings.GriddySpeed : Settings.PrisyadkaSpeed);
+                p.movementSpeed = state.AppliedSpeed;
+                state.ChangedSpeed = true;
+            }
+            animator.SetInteger(EmoteNumber, id);
+            p.performingEmote = true;
+            return true;
+        }
+
+        private static bool TryGetCurrent(PlayerControllerB p, out Active state)
+        {
+            if (p != null && p.isPlayerControlled && !p.isPlayerDead && active.TryGetValue(p, out state) &&
+                state.ClientId == p.actualClientId && state.SteamId == p.playerSteamId && p.playerBodyAnimator != null &&
+                p.playerBodyAnimator.runtimeAnimatorController == state.Installed)
+                return true;
+            state = null;
+            return false;
+        }
+
+        internal static int Current(PlayerControllerB p) => TryGetCurrent(p, out var state) ? state.Id : 0;
+
+        internal static byte[] CurrentSign(PlayerControllerB p) =>
+            TryGetCurrent(p, out var state) && IsSign(state.Id) ? state.SignText : null;
+
+        internal static bool ApplySign(PlayerControllerB p, string value, byte[] bytes)
+        {
+            if (!TryGetCurrent(p, out var state) || !IsSign(state.Id)) return false;
+            if (state.SignTarget == null)
+            {
+                var target = p.transform.Find("ScavengerModel/metarig/Sign/Text")?.GetComponent<TextMeshPro>();
+                if (target == null) return false;
+                state.SignTarget = target;
+                state.OriginalSignText = target.text;
+                state.OriginalSignRichText = target.richText;
+            }
+            state.SignTarget.richText = false;
+            state.SignTarget.text = value;
+            state.SignText = bytes;
+            return true;
+        }
+
+        private static void RestoreSign(Active state)
+        {
+            if (state.SignTarget != null)
+            {
+                state.SignTarget.richText = state.OriginalSignRichText;
+                state.SignTarget.text = state.OriginalSignText;
+            }
+            state.SignTarget = null;
+            state.OriginalSignText = null;
+            state.SignText = null;
+        }
+
+        internal static bool StopLocal(PlayerControllerB p)
+        {
+            if (!Restore(p)) return false;
+            EmoteSession.Move(0);
+            return true;
+        }
+
+        private static void RestoreSpeed(PlayerControllerB p, Active state)
+        {
+            if (state.ChangedSpeed && Mathf.Approximately(p.movementSpeed, state.AppliedSpeed))
+                p.movementSpeed = state.Speed;
+            state.ChangedSpeed = false;
+        }
+
+        private static bool Restore(PlayerControllerB p)
+        {
+            if (ReferenceEquals(p, null) || !active.TryGetValue(p, out var state)) return false;
+            active.Remove(p);
+            state.HideProps();
+            RestoreSign(state);
+            if (p == null) return true;
+            var animator = p.playerBodyAnimator;
+            if (animator != null && animator.runtimeAnimatorController == state.Installed)
+            {
+                animator.SetInteger(EmoteNumber, 0);
+                animator.runtimeAnimatorController = state.Original;
+            }
+            p.performingEmote = false;
+            RestoreSpeed(p, state);
+            if (state.IsLocal)
+            {
+                if (p.localArmsRotationTarget == LocalPlayer.freeArmsTarget && LocalPlayer.lockedArmsTarget != null)
+                    p.localArmsRotationTarget = LocalPlayer.lockedArmsTarget;
+                if (LocalPlayer.CustomSignInputField != null && LocalPlayer.CustomSignInputField.IsSignUIOpen)
+                    LocalPlayer.CustomSignInputField.Close(false);
+            }
+            return true;
+        }
+
+        [HarmonyPatch(typeof(PlayerControllerB), "CheckConditionsForEmote"), HarmonyPostfix]
+        private static void KeepOwnSignOpen(PlayerControllerB __instance, ref bool __result)
+        {
+            if (__instance != GameValues.localPlayerController || Current(__instance) is not (10 or 1010)) return;
+            // The sign editor uses the game's typing flag. Apply the relaxed rule only to our sign.
+            __result = !__instance.isPlayerDead && !__instance.isClimbingLadder && !__instance.inTerminalMenu
+                && !__instance.inSpecialInteractAnimation && __instance.moveInputVector.sqrMagnitude < 0.01f && !__instance.isSprinting
+                && !__instance.isFallingFromJump && !__instance.isCrouching && !__instance.isGrabbingObjectAnimation;
+        }
+        [HarmonyPatch(typeof(PlayerControllerB), "StopPerformingEmoteServerRpc"), HarmonyPrefix]
+        private static bool StopPrefix(PlayerControllerB __instance) =>
+            __instance != GameValues.localPlayerController || !StopLocal(__instance);
+
+        [HarmonyPatch(typeof(PlayerControllerB), "Update"), HarmonyPostfix]
+        private static void CheckActive(PlayerControllerB __instance)
+        {
+            if (active.Count == 0 || !active.TryGetValue(__instance, out var state)) return;
+            if (!__instance.isPlayerControlled || state.ClientId != __instance.actualClientId || state.SteamId != __instance.playerSteamId)
+            {
+                Restore(__instance);
+                return;
+            }
+            if (__instance.isPlayerDead || __instance.playerBodyAnimator == null ||
+                __instance.playerBodyAnimator.runtimeAnimatorController != state.Installed ||
+                (state.IsLocal && (!__instance.performingEmote || __instance.isClimbingLadder
+                || __instance.inTerminalMenu || __instance.inSpecialInteractAnimation)))
+            {
+                if (state.IsLocal) StopLocal(__instance);
+                else Restore(__instance);
+                return;
+            }
+            if (IsSign(state.Id) && state.Sign != null && state.Spine != null)
+                state.Sign.transform.localPosition = state.Spine.localPosition;
+            if (state.IsLocal && LocalPlayer.lockedArmsTarget != null && LocalPlayer.freeArmsTarget != null)
+            {
+                var target = (IsSign(state.Id) || state.Id == (int)Emote.Prisyadka) ? LocalPlayer.freeArmsTarget : LocalPlayer.lockedArmsTarget;
+                if (__instance.localArmsRotationTarget != target) __instance.localArmsRotationTarget = target;
+            }
+        }
+
+        [HarmonyPatch(typeof(PlayerControllerB), "OnDisable"), HarmonyPostfix]
+        private static void OnDisable(PlayerControllerB __instance)
+        {
+            if (__instance == GameValues.localPlayerController) StopLocal(__instance);
+            else Restore(__instance);
+        }
+
+        internal static void ClearPeer(PlayerControllerB p, ulong? steamId)
+        {
+            if (!ReferenceEquals(p, null) && active.TryGetValue(p, out var state) &&
+                !state.IsLocal && (!steamId.HasValue || state.SteamId == steamId.Value)) Restore(p);
+        }
+
+        internal static void Clear()
+        {
+            foreach (var p in new List<PlayerControllerB>(active.Keys)) Restore(p);
+        }
+    }
+}

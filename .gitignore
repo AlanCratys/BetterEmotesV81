@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+artifacts/
+*.user
+
+dist/
+HANDOFF.md
+BUILD-V81.md
+PERFORMANCE-V81.md
+__pycache__/

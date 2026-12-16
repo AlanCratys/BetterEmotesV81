@@ -1,0 +1,13 @@
+# 1.0.0
+
+- 首个 V81 独立公开版。保留八种额外动作、轮盘与自定义牌文，按键可在配置文件中修改。
+- 房主无需安装。配对成功后补发当前动作和牌文。Steam 多账号联机尚待验证。
+- 标牌和蹲踢舞道具按需加载。进房后分帧准备轮盘和输入框，提前按键也能打开。
+- 需从 BetterEmotes 1.5.8 手动导入两个资源文件。缺失时插件会停用并在日志中提示目标位置。
+
+## English
+
+- First public V81 fork with eight extra gestures, a selection wheel, configurable controls and custom signs.
+- Paired players exchange active gestures and signs when reconnecting. The host can play without this mod. Steam support is experimental.
+- Props are created on demand. Wheel and sign input preparation is spread across frames after joining.
+- Import both bundles manually from BetterEmotes 1.5.8. Missing files disable the plugin and log the expected location.
