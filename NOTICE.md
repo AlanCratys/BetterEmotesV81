@@ -8,5 +8,5 @@ Upstream credits Sligili's More Emotes. No permission to redistribute third-part
 
 AI assisted code development, testing, bilingual documentation and drawing the new icon. 本项目使用 AI 辅助开发、测试、编写双语文档和绘制图标。
 
-Corresponding source for 1.1.1 (free download via Code → Download ZIP)
-https://github.com/AlanCratys/BetterEmotesV81/tree/v1.1.1
+Corresponding source for 1.1.2 (free download via Code → Download ZIP)
+https://github.com/AlanCratys/BetterEmotesV81/tree/v1.1.2

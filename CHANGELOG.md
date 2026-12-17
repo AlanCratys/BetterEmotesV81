@@ -1,3 +1,10 @@
+# 1.1.2
+
+- 轮盘选中跳舞或指向后松开即可执行，保留原版快捷键和动作冷却。修复选中后没有反应的问题。
+- 内置轮盘提前准备界面和字体，减少首次打开时集中加载的工作。
+- Release the wheel on Dance or Point to perform the vanilla action. Original shortcuts and cooldowns still apply.
+- The built-in wheel prepares its controls and fonts ahead of the first open.
+
 # 1.1.1
 
 - 精简安装包，源码和构建工具移至 GitHub。游戏功能和配置保持不变。

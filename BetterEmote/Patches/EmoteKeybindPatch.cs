@@ -19,6 +19,10 @@ namespace BetterEmote.Patches
 
         private static float warmAt;
         private static int warmStep;
+        private static bool firstOpen;
+        private static int openFrame = -1, pendingAtOpen;
+        private static bool createdAtOpen;
+        private static double openedAt, createMs, activateMs;
 
         private static Transform Canvas() => GameObject.Find("Systems")?.transform.Find("UI/Canvas");
 
@@ -30,6 +34,7 @@ namespace BetterEmote.Patches
             var wheel = AssetProvider.External ? UnityEngine.Object.Instantiate(WheelPrefab, canvas) : BuiltInUI.Wheel(canvas);
             wheel.SetActive(false);
             SelectionWheel = wheel.AddComponent<EmoteWheel>();
+            firstOpen = true;
         }
 
         internal static void EnsureInput(PlayerControllerB player)
@@ -47,13 +52,26 @@ namespace BetterEmote.Patches
 
         internal static void Bind(PlayerControllerB player)
         {
+            if (openFrame >= 0 && Time.frameCount != openFrame)
+            {
+                // Include the first UI render in the observation window, without logging on the input frame.
+                double elapsed = (Time.realtimeSinceStartupAsDouble - openedAt) * 1000;
+                Plugin.Logger.LogInfo($"[Wheel] first open frame={openFrame} created={createdAtOpen} pending={pendingAtOpen} createMs={createMs:F2} activateMs={activateMs:F2} toNextUpdateMs={elapsed:F2}");
+                openFrame = -1;
+            }
             if (ReferenceEquals(player, boundPlayer))
             {
-                // Prepare one inactive view per frame after joining. Input can win the race.
-                if (warmStep != 0 && Time.unscaledTime >= warmAt)
+                // Don't compete with loading spikes. First input always takes priority.
+                if (warmStep != 0 && Time.unscaledTime >= warmAt && Time.unscaledDeltaTime < .05f)
                 {
-                    if (--warmStep == 1) EnsureWheel();
-                    else EnsureInput(player);
+                    int step = --warmStep;
+                    if (step == 6) EnsureWheel();
+                    else if (step == 5) EnsureInput(player);
+                    else if (!AssetProvider.External && SelectionWheel != null && !EmoteWheelIsOpened && firstOpen)
+                    {
+                        if (step == 4) SelectionWheel.Prepare();
+                        else BuiltInUI.WarmWheelFont(3 - step);
+                    }
                 }
                 return;
             }
@@ -62,14 +80,15 @@ namespace BetterEmote.Patches
             boundPlayer = player;
             if (player != null && !Settings.DisableModelOverride)
             {
-                warmStep = 2;
+                warmStep = 7;
                 warmAt = Time.unscaledTime + 2.5f;
                 foreach (var action in Settings.Keybinds.Custom)
                     if (action != null) action.performed += OnCustomAction;
                 Settings.Keybinds.SignSubmit.performed += onSignKeySubmit;
                 Settings.Keybinds.SignCancel.performed += onSignKeyCancel;
                 Settings.Keybinds.EmoteWheel.started += onEmoteKeyWheelStarted;
-                Settings.Keybinds.EmoteWheel.canceled += onEmoteKeyWheelCanceled;
+                Settings.Keybinds.EmoteWheel.performed += FinishWheel;
+                Settings.Keybinds.EmoteWheel.canceled += FinishWheel;
                 Settings.Keybinds.EmoteWheelNextPage.performed += onEmoteKeyWheelNext;
                 Settings.Keybinds.EmoteWheelPreviousPage.performed += onEmoteKeyWheelPrevious;
                 Settings.Keybinds.Asset.Enable();
@@ -95,17 +114,25 @@ namespace BetterEmote.Patches
                 Settings.Keybinds.SignSubmit.performed -= onSignKeySubmit;
                 Settings.Keybinds.SignCancel.performed -= onSignKeyCancel;
                 Settings.Keybinds.EmoteWheel.started -= onEmoteKeyWheelStarted;
-                Settings.Keybinds.EmoteWheel.canceled -= onEmoteKeyWheelCanceled;
+                Settings.Keybinds.EmoteWheel.performed -= FinishWheel;
+                Settings.Keybinds.EmoteWheel.canceled -= FinishWheel;
                 Settings.Keybinds.EmoteWheelNextPage.performed -= onEmoteKeyWheelNext;
                 Settings.Keybinds.EmoteWheelPreviousPage.performed -= onEmoteKeyWheelPrevious;
                 Settings.Keybinds.Asset.Disable();
             }
+            CloseWheel(player);
+        }
+
+        private static void CloseWheel(PlayerControllerB player)
+        {
             if (!EmoteWheelIsOpened) return;
             EmoteWheelIsOpened = false;
             if (SelectionWheel != null) SelectionWheel.gameObject.SetActive(false);
-            if (player == null) return;
-            player.disableLookInput = false;
-            if (player.quickMenuManager != null) player.quickMenuManager.isMenuOpen = false;
+            if (player != null)
+            {
+                player.disableLookInput = false;
+                if (player.quickMenuManager != null) player.quickMenuManager.isMenuOpen = false;
+            }
             Cursor.visible = false;
             Cursor.lockState = CursorLockMode.Locked;
         }
@@ -144,42 +171,50 @@ namespace BetterEmote.Patches
                 && !GameValues.localPlayerController.quickMenuManager.isMenuOpen
                 && (LocalPlayer.CustomSignInputField == null || !LocalPlayer.CustomSignInputField.IsSignUIOpen))
             {
+                double start = Time.realtimeSinceStartupAsDouble;
+                bool created = SelectionWheel == null;
                 EnsureWheel();
                 if (SelectionWheel == null) return;
+                double ready = Time.realtimeSinceStartupAsDouble;
                 EmoteWheelIsOpened = true;
                 Cursor.visible = true;
                 Cursor.lockState = CursorLockMode.Confined;
                 SelectionWheel?.gameObject?.SetActive(EmoteWheelIsOpened);
+                double active = Time.realtimeSinceStartupAsDouble;
                 GameValues.localPlayerController.quickMenuManager.isMenuOpen = true;
                 GameValues.localPlayerController.disableLookInput = true;
+                if (firstOpen)
+                {
+                    firstOpen = false;
+                    openFrame = Time.frameCount;
+                    openedAt = start;
+                    pendingAtOpen = warmStep;
+                    createdAtOpen = created;
+                    createMs = (ready - start) * 1000;
+                    activateMs = (active - ready) * 1000;
+                }
             }
         }
 
-        public static void onEmoteKeyWheelCanceled(InputAction.CallbackContext context)
+        private static void FinishWheel(InputAction.CallbackContext context)
         {
-            Plugin.Debug("onEmoteKeyWheelCanceled()");
-            if (EmoteWheelIsOpened && GameValues.localPlayerController != null && SelectionWheel != null)
+            if (!EmoteWheelIsOpened) return;
+            var player = boundPlayer;
+            int id = SelectionWheel != null ? SelectionWheel.selectedEmoteID : 0;
+            bool stop = SelectionWheel != null && SelectionWheel.stopEmote;
+            CloseWheel(player);
+
+            // Cancellation (e.g. disabling the map) only closes the wheel.
+            if (!context.performed || player == null || player != GameValues.localPlayerController
+                || player.isPlayerDead || player.isTypingChat || player.inTerminalMenu) return;
+            if (stop)
             {
-                GameValues.localPlayerController.quickMenuManager.isMenuOpen = false;
-                GameValues.localPlayerController.disableLookInput = false;
-                if (SelectionWheel.selectedEmoteID >= Settings.EnabledList.Length)
-                {
-                    if (SelectionWheel.stopEmote)
-                    {
-                        if (!EmotePatch.StopLocal(GameValues.localPlayerController))
-                            GameValues.localPlayerController.StopPerformingEmoteServerRpc();
-                        GameValues.localPlayerController.timeSinceStartingEmote = 0f;
-                    }
-                }
-                // The original actions require a performed Input System event, not this wheel cancellation.
-                else if (EmotePatch.IsCustom(SelectionWheel.selectedEmoteID))
-                {
-                    CheckEmoteInput(context, Settings.EnabledList[SelectionWheel.selectedEmoteID], SelectionWheel.selectedEmoteID, GameValues.localPlayerController);
-                }
-                Cursor.visible = false;
-                Cursor.lockState = CursorLockMode.Locked;
-                EmoteWheelIsOpened = false;
-                SelectionWheel.gameObject.SetActive(EmoteWheelIsOpened);
+                if (!EmotePatch.StopLocal(player)) player.StopPerformingEmoteServerRpc();
+                player.timeSinceStartingEmote = 0f;
+            }
+            else if (id > 0 && id < Settings.EnabledList.Length)
+            {
+                CheckEmoteInput(context, Settings.EnabledList[id], id, player);
             }
         }
 

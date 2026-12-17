@@ -67,6 +67,8 @@ namespace BetterEmote.Assets
         internal static GameObject Wheel(Transform canvas)
         {
             var root = Root(canvas, "ShiftWheel");
+            // Keep wheel rotations and label changes out of the main HUD batch.
+            root.gameObject.AddComponent<Canvas>();
             var content = Node(root, "FunctionalContent", 0, 0);
             string[] names = { "DANCE", "POINT", "MIDDLE", "CLAP", "SHY", "GRIDDY", "TWERK", "SALUTE", "KICK", "SIGN" };
             for (int page = 0; page < 2; page++)
@@ -102,6 +104,19 @@ namespace BetterEmote.Assets
             Label(Node(graphics,"EmoteInfo",300,150,0,14),"",30,Cream);
             Label(Node(graphics,"PageNumber",235,45,0,-84),"",23,Orange);
             return root.gameObject;
+        }
+
+        // One size per tick. Never enable the wheel, take focus or change cursor state here.
+        internal static void WarmWheelFont(int step)
+        {
+            if (!font || !font.dynamic) return;
+            switch (step)
+            {
+                case 0: font.RequestCharactersInTexture("LC03456789", 43); break;
+                case 1: font.RequestCharactersInTexture("DANCEPOINTMIDDLECLAPSHYGRIDDYTWERKSALUTEKICKSIGN", 27); break;
+                case 2: font.RequestCharactersInTexture("<> Page 12/", 23); break;
+                case 3: font.RequestCharactersInTexture("EMOTES[]0123456789", 30); break;
+            }
         }
 
         internal static GameObject SignInput(Transform canvas)
@@ -152,7 +167,7 @@ namespace BetterEmote.Assets
     {
         void OnEnable()
         {
-            var canvas = GetComponentInParent<Canvas>();
+            var canvas = transform.parent.GetComponentInParent<Canvas>();
             transform.localScale = Vector3.one * (Mathf.Min(Screen.height,Screen.width) / (1080f * canvas.scaleFactor));
         }
     }

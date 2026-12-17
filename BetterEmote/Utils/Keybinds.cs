@@ -25,15 +25,16 @@ namespace BetterEmote.Utils
                     Custom[(int)emote] = Add(emote.ToString(), Settings.DefaultInputList[(int)emote]);
             Add("SignSubmit", Settings.SignSubmitInput);
             Add("SignCancel", Settings.SignCancelInput);
-            Add("EmoteWheel", Settings.EmoteWheelInput);
+            // V81 PerformEmote requires a performed context on release, not a canceled press.
+            Add("EmoteWheel", Settings.EmoteWheelInput, interactions: "press(behavior=1)");
             Add("EmoteWheelNextPage", Settings.EmoteWheelNextInput);
             Add("EmoteWheelPreviousPage", Settings.EmoteWheelPreviousInput);
             Add("EmoteWheelController", new InputBind("", Settings.EmoteWheelMoveInput.controller), InputActionType.Value);
         }
 
-        private InputAction Add(string name, InputBind bind, InputActionType type = InputActionType.Button)
+        private InputAction Add(string name, InputBind bind, InputActionType type = InputActionType.Button, string interactions = null)
         {
-            var action = Asset.AddAction(name, type);
+            var action = Asset.AddAction(name, type, interactions: interactions);
             if (!string.IsNullOrWhiteSpace(bind.keyboard)) action.AddBinding(bind.keyboard, groups: "Keyboard&Mouse");
             if (!string.IsNullOrWhiteSpace(bind.controller)) action.AddBinding(bind.controller, groups: "Gamepad");
             return action;

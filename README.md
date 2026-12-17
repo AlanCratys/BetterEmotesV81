@@ -2,7 +2,7 @@
 
 按住 **V**，把鼠标移到想做的动作上，松开就能敬礼、鼓掌或跳一段蹲踢舞。按 **3** 竖中指，再按一次换成双手。想无声提醒队友？按 **0** 写下「别开门」，按回车举给他们看。
 
-**1.1.0 自带八种额外动作、轮盘、自定义标牌和拍手音效。** 原版跳舞和指点仍用原来的按键。
+**1.1.2 自带八种额外动作、轮盘、自定义标牌和拍手音效。** 选中跳舞或指向后松开轮盘键即可执行，原版快捷键仍然可用。
 
 - **第一次安装**　安装 BepInEx 5 和 BetterEmotesV81 即可。无需另装动作包、InputUtils 或 Runtime Netcode Patcher。
 - **从 1.0.x 升级**　如果你已经导入 BetterEmotes 1.5.8 的两份资源，更新前先备份。更新后只要文件仍在原位，就会继续使用熟悉的动作。想试新动作，选择 `BuiltIn` 即可，无需删除旧文件。
@@ -63,7 +63,7 @@ BetterEmotes/
 
 Hold **V**, aim at a gesture and release to salute, clap or kick into a Prisyadka. Press **3** once for the middle finger and again for both hands. To warn a teammate without speaking, press **0**, type “Don’t open it” and hit **Enter** to hold up your sign.
 
-**Version 1.1.0 includes eight extra gestures, a wheel, custom signs and clap sounds.** Vanilla dance and point keep their usual keys.
+**Version 1.1.2 includes eight extra gestures, a wheel, custom signs and clap sounds.** Release the wheel on Dance or Point to use the vanilla action. Both original shortcuts still work.
 
 - **New players** only need BepInEx 5 and BetterEmotesV81. No separate asset download, InputUtils or Runtime Netcode Patcher is required.
 - **Upgrading from 1.0.x?** Back up both 1.5.8 bundles before updating. If they stay in place, the plugin keeps using them. Choose `BuiltIn` to try the new gestures without deleting anything.
@@ -88,4 +88,4 @@ Only paired players with the fork installed can exchange actions and sign text. 
 代码按 MIT 开源，对应源码见下方链接。第三方资源由各自权利人保留权利。本项目的开发、文档与图标绘制使用了 AI 辅助。
 Code is available under MIT. Third-party assets are excluded. AI assisted development, documentation and original icon design.
 
-[完整对应源码与构建说明 · Corresponding source and build files · v1.1.1](https://github.com/AlanCratys/BetterEmotesV81/tree/v1.1.1)
+[完整对应源码与构建说明 · Corresponding source and build files · v1.1.2](https://github.com/AlanCratys/BetterEmotesV81/tree/v1.1.2)

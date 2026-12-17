@@ -47,12 +47,17 @@ namespace BetterEmote.AssetScripts
 
         private StickControl joystick;
 
-        private void Awake()
+        private bool prepared;
+        private void Awake() => Prepare();
+
+        internal void Prepare()
         {
+            if (prepared) return;
             Plugin.Debug("EmoteWheel.Awake()");
             findGraphics();
             findPages(gameObject.transform.Find("FunctionalContent"));
             updatePageInfo();
+            prepared = true;
         }
 
         private void OnEnable()
@@ -67,16 +72,11 @@ namespace BetterEmote.AssetScripts
             selectionBlock?.gameObject.SetActive(false);
             if (!GameValues.localPlayerUsingController)
                 Mouse.current?.WarpCursorPosition(centerScreen);
-            string effectivePath = "";
-            foreach (InputBinding binding in Settings.Keybinds.EmoteWheelController.bindings)
-            {
-                if (binding.effectivePath != null && binding.effectivePath.Length > 0)
-                {
-                    effectivePath = binding.effectivePath;
-                }
-            }
             if (Gamepad.current != null)
             {
+                string effectivePath = "";
+                foreach (InputBinding binding in Settings.Keybinds.EmoteWheelController.bindings)
+                    if (!string.IsNullOrEmpty(binding.effectivePath)) effectivePath = binding.effectivePath;
                 if (effectivePath == "<Gamepad>/leftStick")
                 {
                     joystick = Gamepad.current.leftStick;
@@ -211,7 +211,6 @@ namespace BetterEmote.AssetScripts
                 var emote = (Emote)selectedEmoteID;
                 bind = Keybinds.getDisplayStrings(Settings.Keybinds.getByEmote(emote));
                 emoteName = emote.ToString().Replace("_", " ");
-                if (emote is Emote.Dance or Emote.Point) emoteName += " (game key)";
             }
             if (emoteInformation != null)
             {
