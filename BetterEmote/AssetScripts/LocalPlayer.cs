@@ -78,15 +78,15 @@ namespace BetterEmote.AssetScripts
                 Plugin.Debug($"Unable to spawn legs: {e.Message}");
             }
         }
-        public static void UpdateLegsMaterial(PlayerControllerB player)
+        public static void UpdateLegsMaterial(PlayerControllerB player, SkinnedMeshRenderer target = null)
         {
             Plugin.Debug("UpdateLegsMaterial()");
-            if (legsMesh == null)
-                return;
-            SkinnedMeshRenderer renderer = legsMesh.GetComponent<SkinnedMeshRenderer>();
+            SkinnedMeshRenderer renderer = target != null ? target : legsMesh?.GetComponent<SkinnedMeshRenderer>();
             if (renderer == null)
                 return;
-            Material newMaterial = player.playerBodyAnimator?.transform?.parent?.transform?.Find("LOD1")?.gameObject?.GetComponent<SkinnedMeshRenderer>()?.sharedMaterial;
+            Material newMaterial = player.thisPlayerModel?.sharedMaterial
+                ?? player.thisPlayerModelLOD1?.sharedMaterial
+                ?? player.playerBodyAnimator?.transform?.parent?.transform?.Find("LOD1")?.gameObject?.GetComponent<SkinnedMeshRenderer>()?.sharedMaterial;
             if (newMaterial == null)
                 return;
             renderer.sharedMaterial = newMaterial;

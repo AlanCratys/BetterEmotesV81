@@ -14,7 +14,7 @@ namespace BetterEmote.AssetScripts
 
         private void Start()
         {
-            SoundsSource = player.movementAudio;
+            if (player != null) SoundsSource = player.movementAudio;
         }
 
         public void PlayClapSound()
@@ -29,7 +29,8 @@ namespace BetterEmote.AssetScripts
                     }
                 }
                 bool noiseIsInsideClosedShip = player.isInHangarShipRoom && (player.playersManager?.hangarDoorsClosed ?? false);
-                RoundManager.Instance.PlayAudibleNoise(player.transform.position, 22f, 0.6f, 0, noiseIsInsideClosedShip, 6);
+                RoundManager.Instance?.PlayAudibleNoise(player.transform.position, 22f, 0.6f, 0, noiseIsInsideClosedShip, 6);
+                if (!SoundsSource) SoundsSource = player.movementAudio;
                 if (!SoundsSource) return;
                 if (Assets.AssetProvider.External) SoundsSource.pitch = Random.Range(0.59f, 0.79f);
                 if (claps != null && claps.Length > 0)

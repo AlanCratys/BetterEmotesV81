@@ -114,6 +114,7 @@ namespace BetterEmote.AssetScripts
 
         private void findPages(Transform contentParent)
         {
+            if (contentParent == null) { pages = Array.Empty<GameObject>(); return; }
             pages = new GameObject[contentParent.transform.childCount];
             for (int i = 0; i < contentParent.transform.childCount; i++)
             {

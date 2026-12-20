@@ -59,6 +59,9 @@ namespace BetterEmote.Patches
                 Plugin.Logger.LogInfo($"[Wheel] first open frame={openFrame} created={createdAtOpen} pending={pendingAtOpen} createMs={createMs:F2} activateMs={activateMs:F2} toNextUpdateMs={elapsed:F2}");
                 openFrame = -1;
             }
+            if (EmoteWheelIsOpened && (player == null || player.isPlayerDead || player.inTerminalMenu
+                || player.inVehicleAnimation || player.isTypingChat))
+                CloseWheel(player);
             if (ReferenceEquals(player, boundPlayer))
             {
                 // Don't compete with loading spikes. First input always takes priority.
@@ -167,8 +170,11 @@ namespace BetterEmote.Patches
                 && GameValues.localPlayerController != null
                 && !GameValues.localPlayerController.isPlayerDead
                 && !GameValues.localPlayerController.inTerminalMenu
+                && !GameValues.localPlayerController.inVehicleAnimation
+                && !GameValues.localPlayerController.inSpecialInteractAnimation
+                && !GameValues.localPlayerController.isClimbingLadder
                 && !GameValues.localPlayerController.isTypingChat
-                && !GameValues.localPlayerController.quickMenuManager.isMenuOpen
+                && GameValues.localPlayerController.quickMenuManager?.isMenuOpen != true
                 && (LocalPlayer.CustomSignInputField == null || !LocalPlayer.CustomSignInputField.IsSignUIOpen))
             {
                 double start = Time.realtimeSinceStartupAsDouble;
@@ -181,7 +187,8 @@ namespace BetterEmote.Patches
                 Cursor.lockState = CursorLockMode.Confined;
                 SelectionWheel?.gameObject?.SetActive(EmoteWheelIsOpened);
                 double active = Time.realtimeSinceStartupAsDouble;
-                GameValues.localPlayerController.quickMenuManager.isMenuOpen = true;
+                if (GameValues.localPlayerController.quickMenuManager != null)
+                    GameValues.localPlayerController.quickMenuManager.isMenuOpen = true;
                 GameValues.localPlayerController.disableLookInput = true;
                 if (firstOpen)
                 {

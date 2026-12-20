@@ -50,11 +50,15 @@ namespace BetterEmote.Assets
             var filter = go.AddComponent<MeshFilter>();
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.enabled = false;
-            own.board = new Material(player.thisPlayerModel.sharedMaterial);
-            var mat = own.board;
-            if (mat.HasProperty("_BaseColorMap")) mat.SetTexture("_BaseColorMap", Texture2D.whiteTexture);
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", new Color(1,.83f,.5f));
-            renderer.sharedMaterial = mat;
+            var baseMat = player.thisPlayerModel?.sharedMaterial ?? player.thisPlayerModelLOD1?.sharedMaterial;
+            if (baseMat != null)
+            {
+                own.board = new Material(baseMat);
+                var mat = own.board;
+                if (mat.HasProperty("_BaseColorMap")) mat.SetTexture("_BaseColorMap", Texture2D.whiteTexture);
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", new Color(1,.83f,.5f));
+                renderer.sharedMaterial = mat;
+            }
             own.mesh = new Mesh {name="Crew placard"};
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
@@ -149,7 +153,7 @@ namespace BetterEmote.Assets
             skin.bones=own.joints;
             skin.rootBone=go.transform;
             skin.localBounds=new Bounds(Vector3.zero,Vector3.one*5);
-            skin.sharedMaterial=p.thisPlayerModel.sharedMaterial;
+            skin.sharedMaterial=p.thisPlayerModel?.sharedMaterial ?? p.thisPlayerModelLOD1?.sharedMaterial;
         }
     }
 }

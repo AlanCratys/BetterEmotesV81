@@ -228,9 +228,11 @@ namespace BetterEmote.Assets
                         float kick=Mathf.Max(0,bounce*side);
                         float lift=action==6 ? .22f*kick : 0;
                         float forward=action==6 ? .38f*side*bounce : -.1f;
-                        var goal=root.TransformPoint(side*(action==7 ? .4f : .24f),.10f+lift,forward);
+                        var restGoal=root.TransformPoint(side*.24f,.09f,-.10f);
+                        var targetGoal=root.TransformPoint(side*(action==7 ? .4f : .24f),.10f+lift,forward);
+                        var goal=Vector3.Lerp(restGoal,targetGoal,mix);
                         var pole=root.TransformDirection(side*.38f,0,1);
-                        leg.Reach(goal,pole,mix);
+                        leg.ReachLeg(goal,pole,mix);
                         float footPitch=53-lift*60;
                         leg.end.rotation=Quaternion.Slerp(leg.end.rotation,
                             root.rotation*Quaternion.Euler(footPitch,180,180),mix);

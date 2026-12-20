@@ -402,6 +402,7 @@ namespace BetterEmote.Netcode
             private readonly FieldInfo pollGroup;
             private readonly MethodInfo coreProperty, poll, receive, releaseSocketMessage, releaseConnectionMessage;
             private readonly FieldInfo socketRegistry, connectionRegistry;
+            private readonly object[] pollArgs = new object[3], consumeArgs = new object[1];
 
             internal BoundedPump()
             {
@@ -451,7 +452,10 @@ namespace BetterEmote.Netcode
             private void Pump(MethodInfo method, object handle, MethodInfo consume, object manager, IntPtr buffer, int count)
             {
                 object core = coreProperty.Invoke(null, null) ?? throw new InvalidOperationException("Steam networking unavailable.");
-                int messages = (int)method.Invoke(core, new object[] { handle, buffer, count });
+                pollArgs[0] = handle;
+                pollArgs[1] = buffer;
+                pollArgs[2] = count;
+                int messages = (int)method.Invoke(core, pollArgs);
                 if (messages < 0) return;  // Native invalid/closing link, await its terminal callback.
                 if (messages > count) throw new InvalidOperationException("Steam returned an invalid receive count.");
                 for (int i = 0; i < messages; i++)
@@ -459,7 +463,8 @@ namespace BetterEmote.Netcode
                     var pointer = Marshal.ReadIntPtr(buffer, i * IntPtr.Size);
                     if (pointer == IntPtr.Zero) continue;
                     // The wrapper owns release in finally even when OnMessage throws.
-                    try { consume.Invoke(manager, new object[] { pointer }); }
+                    consumeArgs[0] = pointer;
+                    try { consume.Invoke(manager, consumeArgs); }
                     catch (TargetInvocationException) { /* Continue releasing the other returned buffers. */ }
                 }
             }

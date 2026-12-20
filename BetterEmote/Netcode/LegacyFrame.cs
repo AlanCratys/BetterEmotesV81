@@ -11,7 +11,27 @@ namespace BetterEmote.Netcode
         internal const string Action = "Net.SyncAnimatorToOthers", Sign = "Net.SignEmoteText";
         internal const int MaxBytes = 384;
         internal const string Model = "Net.SyncVRState";
+        internal const int RemoteIdleState = -1943278621;
         private static readonly UTF8Encoding Utf8 = new(false, true);
+
+        // The 1.5.8 remote controller follows V81's vanilla state RPC. Its
+        // emoteNumber alone does not transition the EmotesNoArms layer.
+        internal static int RemoteState(int id) => id switch
+        {
+            3 => 174197606, 1003 => -1991160683,
+            4 => -1811505467, 1004 => -1944167920,
+            5 => -486429101, 6 => 2047410153,
+            7 => 219139967, 8 => -1649356050,
+            9 => -357047688, 10 => -1278720649, 1010 => 1823158038,
+            _ => RemoteIdleState
+        };
+
+        internal static bool RewriteIdleState(int currentEmoteId, ref int animationState)
+        {
+            if (currentEmoteId == 0 || animationState != RemoteIdleState) return false;
+            animationState = RemoteState(currentEmoteId);
+            return true;
+        }
         private static readonly byte[] Header = { 0,1,0,0,0,255,255,255,255,1,0,0,0,0,0,0,0 };
         private static readonly byte[] Number = { 4,1,0,0,0,12,83,121,115,116,101,109,46,73,110,116,51,50,
             1,0,0,0,7,109,95,118,97,108,117,101,0,8 };

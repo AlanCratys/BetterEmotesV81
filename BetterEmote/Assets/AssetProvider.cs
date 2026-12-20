@@ -39,9 +39,6 @@ namespace BetterEmote.Assets
             if (!File.Exists(a) || !File.Exists(b)) return false;
             try
             {
-                controllers = AssetBundle.LoadFromFile(a);
-                var local = Require<RuntimeAnimatorController>(controllers, "NEWmetarig.controller");
-                var other = Require<RuntimeAnimatorController>(controllers, "NEWmetarigOtherPlayers.controller");
                 objects = AssetBundle.LoadFromFile(b);
                 var clap = Require<AudioClip>(objects, "SingleClapEmote1.wav");
                 var alt = Require<AudioClip>(objects, "SingleClapEmote2.wav");
@@ -52,8 +49,12 @@ namespace BetterEmote.Assets
                 if (!input.transform.Find("InputField") || !wheel.transform.Find("FunctionalContent") ||
                     !sign.transform.Find("Text") || !legs.transform.Find("Mesh"))
                     throw new InvalidDataException("Unexpected prefab layout");
-                EmotePatch.local = local;
-                EmotePatch.others = other;
+                controllers = AssetBundle.LoadFromFile(a);
+                var localRaw = Require<RuntimeAnimatorController>(controllers, "NEWmetarig.controller");
+                var otherRaw = Require<RuntimeAnimatorController>(controllers, "NEWmetarigOtherPlayers.controller");
+                EmotePatch.local = new AnimatorOverrideController(localRaw);
+                EmotePatch.others = new AnimatorOverrideController(otherRaw);
+                Plugin.Debug($"[Assets] External clips local={EmotePatch.local.animationClips.Length} others={EmotePatch.others.animationClips.Length}");
                 CustomAudioAnimationEvent.claps = new[] { clap, alt };
                 LocalPlayer.LegsPrefab = legs;
                 LocalPlayer.SignPrefab = sign;
@@ -84,6 +85,9 @@ namespace BetterEmote.Assets
         internal static void Release()
         {
             SignFont.Release();
+            if (EmotePatch.local is AnimatorOverrideController localCtrl) UnityEngine.Object.Destroy(localCtrl);
+            if (EmotePatch.others is AnimatorOverrideController otherCtrl) UnityEngine.Object.Destroy(otherCtrl);
+            EmotePatch.local = EmotePatch.others = null;
             if (controllers) controllers.Unload(true);
             if (objects) objects.Unload(true);
             if (!External)

@@ -44,6 +44,24 @@ static class Checks
         Assert(model.Length == 184 && model[8] == 2 && model.AsSpan(58).SequenceEqual(modelArgs),
             "original 1.5.8 model flag and player slot");
         Assert(LegacyFrame.ModelFrame(16, true, 1, false, true).Length == 68, "model request frame");
+        var highSlotModel = LegacyFrame.ModelFrame(99, false, 15, true);
+        Assert(highSlotModel.Length == 184 && highSlotModel[8] == 2 && BitConverter.ToUInt64(highSlotModel, 0) == 99,
+            "high player slot model frame for expanded lobbies");
+        var customIds = new[] { 3, 1003, 4, 1004, 5, 6, 7, 8, 9, 10, 1010 };
+        var remoteHashes = customIds.Select(LegacyFrame.RemoteState).ToArray();
+        Assert(remoteHashes.Distinct().Count() == customIds.Length &&
+            remoteHashes.All(h => h != LegacyFrame.RemoteIdleState) &&
+            LegacyFrame.RemoteState(0) == LegacyFrame.RemoteIdleState,
+            "all 11 custom emotes map to distinct non-idle remote states");
+        int animHash = LegacyFrame.RemoteIdleState;
+        Assert(LegacyFrame.RewriteIdleState(9, ref animHash) && animHash == LegacyFrame.RemoteState(9),
+            "idle animation hash rewritten to active custom emote state");
+        int walkHash = 12345;
+        Assert(!LegacyFrame.RewriteIdleState(9, ref walkHash) && walkHash == 12345,
+            "non-idle animation hash left untouched");
+        int idleZero = LegacyFrame.RemoteIdleState;
+        Assert(!LegacyFrame.RewriteIdleState(0, ref idleZero) && idleZero == LegacyFrame.RemoteIdleState,
+            "idle animation hash untouched when no custom emote active");
         foreach (string label in new[] { "A", "lan-be-81", "别开门", new string('字',64) })
         {
             var message = LegacyFrame.Encode(19, false, 0, label);

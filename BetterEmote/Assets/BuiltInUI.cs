@@ -178,7 +178,8 @@ namespace BetterEmote.Assets
     {
         void OnEnable()
         {
-            var canvas = transform.parent.GetComponentInParent<Canvas>();
+            var canvas = transform.parent?.GetComponentInParent<Canvas>();
+            if (canvas == null || canvas.scaleFactor <= 0f) return;
             transform.localScale = Vector3.one * (Mathf.Min(Screen.height,Screen.width) / (1080f * canvas.scaleFactor));
         }
     }

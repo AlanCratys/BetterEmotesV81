@@ -19,6 +19,8 @@ namespace BetterEmote.Patches
             public RuntimeAnimatorController Original, Installed;
             public bool IsLocal;
             public int Id;
+            public int EmoteLayer = -1;
+            public float DiagAt;
             public ulong ClientId, SteamId;
             public TextMeshPro SignTarget;
             public string OriginalSignText;
@@ -38,17 +40,22 @@ namespace BetterEmote.Patches
                 if (Legs != null) Legs.enabled = false;
             }
 
-            public void ShowProps(PlayerControllerB player, int id)
+            public bool ShowProps(PlayerControllerB player, int id)
             {
+                bool spawned = false;
                 if (IsSign(id))
                 {
                     if (Sign == null)
                     {
                         var rig = player.transform.Find("ScavengerModel/metarig");
-                        if (rig == null) return;
+                        if (rig == null) return false;
                         if (rig.Find("Sign") == null)
                         {
-                            if (AssetProvider.External) LocalPlayer.SpawnSign(player);
+                            if (AssetProvider.External)
+                            {
+                                LocalPlayer.SpawnSign(player);
+                                spawned = rig.Find("Sign") != null;
+                            }
                             else BuiltInProps.Sign(player, rig);
                         }
                         var prop = rig.Find("Sign");
@@ -64,19 +71,25 @@ namespace BetterEmote.Patches
                     const string path = "ScavengerModel/LEGS";
                     if (player.transform.Find(path) == null)
                     {
-                        if (AssetProvider.External) LocalPlayer.SpawnLegs(player);
+                        if (AssetProvider.External)
+                        {
+                            LocalPlayer.SpawnLegs(player);
+                            spawned = player.transform.Find(path) != null;
+                        }
                         else BuiltInProps.Legs(player);
                     }
                     Legs = player.transform.Find(path)?.GetComponent<SkinnedMeshRenderer>();
-                    LocalPlayer.UpdateLegsMaterial(player);
+                    LocalPlayer.UpdateLegsMaterial(player, Legs);
                     if (Legs != null) Legs.enabled = true;
                 }
+                return spawned;
             }
         }
 
         internal static RuntimeAnimatorController local, others;
         private static readonly Dictionary<PlayerControllerB, Active> active = new();
         private static readonly int EmoteNumber = Animator.StringToHash("emoteNumber");
+        private static readonly int AnimationSpeed = Animator.StringToHash("animationSpeed");
 
         internal static bool IsCustom(int id) => id is >= 3 and <= 10 or 1003 or 1004 or 1010;
         internal static bool IsSign(int id) => id is (int)Emote.Sign or (int)AltEmote.Sign_Text;
@@ -101,11 +114,18 @@ namespace BetterEmote.Patches
             var p = __instance;
             if (p != GameValues.localPlayerController || !p.IsOwner || !p.isPlayerControlled || Settings.DisableModelOverride
                 || p.isPlayerDead || p.isClimbingLadder || p.inTerminalMenu || p.inSpecialInteractAnimation
-                || (p.isTypingChat && emoteID != 1010) || p.quickMenuManager?.isMenuOpen == true)
+                || p.inVehicleAnimation || (p.isTypingChat && emoteID != 1010) || p.quickMenuManager?.isMenuOpen == true)
                 return false;
             if (p.timeSinceStartingEmote < Settings.EmoteCooldown && emoteID != 1010) return false;
             if (active.TryGetValue(p, out var previous) && emoteID is 3 or 4 && EmoteDefs.normalizeEmoteNumber(previous.Id) == emoteID)
                 emoteID = previous.Id == emoteID ? emoteID + 1000 : emoteID;
+
+            bool wasVanilla = p.performingEmote && !active.ContainsKey(p);
+            if (wasVanilla)
+            {
+                if (LegacyBridge.HasListeners) LegacyBridge.MarkStarted();
+                else p.StopPerformingEmoteServerRpc();
+            }
 
             if (!Apply(p, emoteID, true)) return false;
             p.timeSinceStartingEmote = 0f;
@@ -136,6 +156,7 @@ namespace BetterEmote.Patches
             }
             if (state == null)
             {
+                float prevSpeed = AssetProvider.External ? animator.GetFloat(AnimationSpeed) : 1f;
                 state = new Active
                 {
                     Original = animator.runtimeAnimatorController,
@@ -145,21 +166,86 @@ namespace BetterEmote.Patches
                     SteamId = p.playerSteamId
                 };
                 active.Add(p, state);
-                if (AssetProvider.External) animator.runtimeAnimatorController = controller;
-            }
-            if (IsSign(state.Id) && !IsSign(id)) RestoreSign(state);
-            if (AssetProvider.External && isLocal && (IsSign(id) || id == (int)Emote.Prisyadka)) LocalPlayer.PrepareArms(p);
-            // A replay can carry sign text immediately after its action, in the same tick.
-            if (state.Id != id && !(IsSign(state.Id) && IsSign(id)))
-            {
-                state.HideProps();
                 state.ShowProps(p, id);
+                if (AssetProvider.External)
+                {
+                    animator.runtimeAnimatorController = controller;
+                    animator.Update(0f);
+                    if (!isLocal) animator.SetFloat(AnimationSpeed, Mathf.Abs(prevSpeed) < 0.01f ? 1f : prevSpeed);
+                }
             }
+            else
+            {
+                if (IsSign(state.Id) && !IsSign(id)) RestoreSign(state);
+                // A replay can carry sign text immediately after its action, in the same tick.
+                bool spawned = false;
+                if (state.Id != id && !(IsSign(state.Id) && IsSign(id)))
+                {
+                    state.HideProps();
+                    spawned = state.ShowProps(p, id);
+                }
+                if (AssetProvider.External && spawned)
+                {
+                    float prevSpeed = animator.GetFloat(AnimationSpeed);
+                    animator.Rebind();
+                    animator.Update(0f);
+                    if (!isLocal) animator.SetFloat(AnimationSpeed, Mathf.Abs(prevSpeed) < 0.01f ? 1f : prevSpeed);
+                }
+            }
+            if (AssetProvider.External && isLocal && (IsSign(id) || id == (int)Emote.Prisyadka)) LocalPlayer.PrepareArms(p);
             state.Id = id;
-            if (AssetProvider.External) animator.SetInteger(EmoteNumber, id);
-            else state.Motion = ProceduralEmoteRig.Play(p, id, isLocal, state.Sign?.transform);
+            if (AssetProvider.External)
+            {
+                animator.SetInteger(EmoteNumber, id);
+                if (!isLocal)
+                {
+                    state.DiagAt = Time.unscaledTime + 0.5f;
+                    SyncExternalRemote(p, animator, state, id, true);
+                }
+            }
+            else
+            {
+                if (animator.GetInteger(EmoteNumber) != 0) animator.SetInteger(EmoteNumber, 0);
+                state.Motion = ProceduralEmoteRig.Play(p, id, isLocal, state.Sign?.transform);
+            }
             p.performingEmote = true;
             return true;
+        }
+
+        private static void SyncExternalRemote(PlayerControllerB p, Animator animator, Active state, int id, bool force)
+        {
+            if (animator == null) return;
+            if (Mathf.Abs(animator.GetFloat(AnimationSpeed)) < 0.01f) animator.SetFloat(AnimationSpeed, 1f);
+            if (state.EmoteLayer < 0) state.EmoteLayer = animator.GetLayerIndex("EmotesNoArms");
+            int hash = LegacyFrame.RemoteState(id);
+            int layer = state.EmoteLayer;
+            if (layer < 0 || layer >= animator.layerCount || !animator.HasState(layer, hash))
+            {
+                for (int i = 0; i < animator.layerCount; i++)
+                {
+                    if (!animator.HasState(i, hash)) continue;
+                    state.EmoteLayer = layer = i;
+                    break;
+                }
+            }
+            bool has = layer >= 0 && layer < animator.layerCount && animator.HasState(layer, hash);
+            if (has)
+            {
+                var cur = animator.GetCurrentAnimatorStateInfo(layer);
+                var next = animator.GetNextAnimatorStateInfo(layer);
+                if (force || (cur.fullPathHash != hash && (!animator.IsInTransition(layer) || next.fullPathHash != hash)))
+                    animator.CrossFadeInFixedTime(hash, 0.1f, layer);
+            }
+            if (Settings.Debug && !force && state.DiagAt > 0f && Time.unscaledTime >= state.DiagAt)
+            {
+                state.DiagAt = 0f;
+                var info = layer >= 0 && layer < animator.layerCount ? animator.GetCurrentAnimatorStateInfo(layer) : default;
+                var clips = layer >= 0 && layer < animator.layerCount ? animator.GetCurrentAnimatorClipInfo(layer) : null;
+                string clipName = clips != null && clips.Length > 0 && clips[0].clip != null ? clips[0].clip.name : "NONE";
+                float wt = layer >= 0 && layer < animator.layerCount ? animator.GetLayerWeight(layer) : -1f;
+                bool trans = layer >= 0 && layer < animator.layerCount && animator.IsInTransition(layer);
+                Plugin.Debug($"[ExtRemote] slot={p.playerClientId} id={id} ctrl={animator.runtimeAnimatorController?.name} layer={layer} has={has} cur={info.fullPathHash} clip={clipName} norm={info.normalizedTime:F2} wt={wt:F2} spd={animator.GetFloat(AnimationSpeed):F2} perf={p.performingEmote} trans={trans}");
+            }
         }
 
         private static bool TryGetCurrent(PlayerControllerB p, out Active state)
@@ -277,12 +363,19 @@ namespace BetterEmote.Patches
             if (__instance != GameValues.localPlayerController || Current(__instance) is not (10 or 1010)) return;
             // The sign editor uses the game's typing flag. Apply the relaxed rule only to our sign.
             __result = !__instance.isPlayerDead && !__instance.isClimbingLadder && !__instance.inTerminalMenu
-                && !__instance.inSpecialInteractAnimation && __instance.moveInputVector.sqrMagnitude < 0.01f && !__instance.isSprinting
+                && !__instance.inSpecialInteractAnimation && !__instance.inVehicleAnimation
+                && __instance.moveInputVector.sqrMagnitude < 0.01f && !__instance.isSprinting
                 && !__instance.isFallingFromJump && !__instance.isCrouching && !__instance.isGrabbingObjectAnimation;
         }
         [HarmonyPatch(typeof(PlayerControllerB), "StopPerformingEmoteServerRpc"), HarmonyPrefix]
         private static bool StopPrefix(PlayerControllerB __instance) =>
             __instance != GameValues.localPlayerController || !StopLocal(__instance);
+
+        [HarmonyPatch(typeof(PlayerControllerB), "UpdatePlayerAnimationServerRpc"), HarmonyPrefix]
+        private static void PreserveLegacyRemoteState(PlayerControllerB __instance, ref int animationState)
+        {
+            LegacyBridge.RewriteIdleAnimation(__instance, ref animationState);
+        }
 
         [HarmonyPatch(typeof(PlayerControllerB), "Update"), HarmonyPostfix]
         private static void CheckActive(PlayerControllerB __instance)
@@ -296,13 +389,18 @@ namespace BetterEmote.Patches
             if (__instance.isPlayerDead || __instance.playerBodyAnimator == null ||
                 __instance.playerBodyAnimator.runtimeAnimatorController != state.Installed ||
                 (state.IsLocal && (!__instance.performingEmote || __instance.isClimbingLadder
-                || __instance.inTerminalMenu || __instance.inSpecialInteractAnimation)))
+                || __instance.inTerminalMenu || __instance.inSpecialInteractAnimation || __instance.inVehicleAnimation)))
             {
                 if (state.IsLocal) StopLocal(__instance);
                 else Restore(__instance);
                 return;
             }
             if (!AssetProvider.External) return;
+            if (!state.IsLocal)
+            {
+                if (!__instance.performingEmote) __instance.performingEmote = true;
+                SyncExternalRemote(__instance, __instance.playerBodyAnimator, state, state.Id, false);
+            }
             if (IsSign(state.Id) && state.Sign != null && state.Spine != null)
                 state.Sign.transform.localPosition = state.Spine.localPosition;
             if (state.IsLocal && LocalPlayer.lockedArmsTarget != null && LocalPlayer.freeArmsTarget != null)

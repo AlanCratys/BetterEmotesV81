@@ -67,6 +67,8 @@ namespace BetterEmote.Assets
                 UnityEngine.Object.Destroy(dynamicFont);
             }
             if (source) UnityEngine.Object.Destroy(source);
+            dynamicFont = null;
+            source = null;
             tried = false;
         }
     }

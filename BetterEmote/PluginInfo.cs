@@ -4,6 +4,6 @@ namespace BetterEmote
     {
         public const string PLUGIN_GUID = "alan.betteremotes.v81";
         public const string PLUGIN_NAME = "BetterEmotes V81";
-        public const string PLUGIN_VERSION = "1.1.3";
+        public const string PLUGIN_VERSION = "1.2.0";
     }
 }

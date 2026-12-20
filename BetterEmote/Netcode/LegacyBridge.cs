@@ -14,7 +14,9 @@ namespace BetterEmote.Netcode
     {
         private static NetworkManager manager;
         private static CustomMessagingManager bus;
-        private static readonly HashSet<ulong> listeners = new();
+        private static readonly HashSet<ulong> listeners = new(), replayed = new();
+        private static readonly Dictionary<ulong, float> pendingReplay = new();
+        private static readonly List<ulong> dueReplay = new();
         private static readonly Dictionary<ulong, bool> models = new();
         private static readonly Dictionary<ulong, float> nextAction = new(), nextText = new();
         private static float nextProbe;
@@ -23,18 +25,16 @@ namespace BetterEmote.Netcode
         private static readonly Action<PlayerControllerB, int, float> SyncAnimation =
             AccessTools.MethodDelegate<Action<PlayerControllerB, int, float>>(
                 AccessTools.Method(typeof(PlayerControllerB), "UpdatePlayerAnimationServerRpc", new[] { typeof(int), typeof(float) }));
+        private static readonly Action<PlayerControllerB, int, float> SyncAnimationClient =
+            AccessTools.MethodDelegate<Action<PlayerControllerB, int, float>>(
+                AccessTools.Method(typeof(PlayerControllerB), "UpdatePlayerAnimationClientRpc", new[] { typeof(int), typeof(float) }));
 
-        // The 1.5.8 remote controller follows V81's vanilla state RPC. Its
-        // emoteNumber alone does not transition the EmotesNoArms layer.
-        private static int RemoteState(int id) => id switch
-        {
-            3 => 174197606, 1003 => -1991160683,
-            4 => -1811505467, 1004 => -1944167920,
-            5 => -486429101, 6 => 2047410153,
-            7 => 219139967, 8 => -1649356050,
-            9 => -357047688, 10 => -1278720649, 1010 => 1823158038,
-            _ => -1943278621
-        };
+        internal static bool HasListeners => listeners.Count > 0;
+        internal static void MarkStarted() => started = true;
+
+        internal static bool RewriteIdleAnimation(PlayerControllerB p, ref int animationState) =>
+            !Assets.AssetProvider.External && started && listeners.Count > 0 && p != null && p.IsOwner &&
+            LegacyFrame.RewriteIdleState(EmotePatch.Current(p), ref animationState);
 
         internal static void Tick()
         {
@@ -51,6 +51,18 @@ namespace BetterEmote.Netcode
                 bus.RegisterNamedMessageHandler(LegacyFrame.Model, ReceiveModel);
                 manager.OnClientDisconnectCallback += Forget;
             }
+            if (bus != null && pendingReplay.Count > 0)
+            {
+                float now = Time.unscaledTime;
+                dueReplay.Clear();
+                foreach (var pair in pendingReplay)
+                    if (now >= pair.Value) dueReplay.Add(pair.Key);
+                foreach (ulong client in dueReplay)
+                {
+                    pendingReplay.Remove(client);
+                    if (listeners.Contains(client)) ReplayActive(client);
+                }
+            }
             if (bus == null || manager.IsServer || listeners.Count != 0 || probes >= 3 ||
                 Time.unscaledTime < nextProbe || !manager.IsConnectedClient) return;
             var p = StartOfRound.Instance?.localPlayerController;
@@ -64,6 +76,8 @@ namespace BetterEmote.Netcode
         private static void Forget(ulong client)
         {
             listeners.Remove(client);
+            replayed.Remove(client);
+            pendingReplay.Remove(client);
             models.Remove(client);
             nextAction.Remove(client);
             nextText.Remove(client);
@@ -79,6 +93,9 @@ namespace BetterEmote.Netcode
             manager = null;
             bus = null;
             listeners.Clear();
+            replayed.Clear();
+            pendingReplay.Clear();
+            dueReplay.Clear();
             nextAction.Clear();
             nextText.Clear();
             nextProbe = probes = 0;
@@ -95,7 +112,7 @@ namespace BetterEmote.Netcode
             }
             Broadcast(p, id, null);
             if (started && p.playerBodyAnimator != null && !Assets.AssetProvider.External)
-                SyncAnimation(p, RemoteState(id), p.playerBodyAnimator.GetFloat("animationSpeed"));
+                SyncAnimation(p, LegacyFrame.RemoteState(id), p.playerBodyAnimator.GetFloat("animationSpeed"));
             if (id == 0 && started)
             {
                 started = false;
@@ -137,6 +154,53 @@ namespace BetterEmote.Netcode
                 bool vr = Utils.Settings.DisableModelOverride;
                 if (!p.IsOwner && (!manager.IsServer || !models.TryGetValue(p.OwnerClientId, out vr))) continue;
                 Write(client, LegacyFrame.Model, LegacyFrame.ModelFrame(p.NetworkObjectId, !manager.IsServer, p.playerClientId, vr));
+            }
+            if (replayed.Add(client)) pendingReplay[client] = Time.unscaledTime + 0.6f;
+        }
+
+        private static void ReplayActive(ulong client)
+        {
+            var round = StartOfRound.Instance;
+            if (round == null) return;
+            foreach (var p in round.allPlayerScripts)
+            {
+                if (p == null || !p.IsSpawned || !p.isPlayerControlled || p.isPlayerDead) continue;
+                int id = EmotePatch.Current(p);
+                if (id == 0) continue;
+                if (!p.IsOwner && !manager.IsServer) continue;
+                if (p.IsOwner)
+                {
+                    if (manager.IsServer)
+                    {
+                        started = true;
+                        p.StartPerformingEmoteClientRpc();
+                    }
+                    else if (!started)
+                    {
+                        started = true;
+                        p.StartPerformingEmoteServerRpc();
+                    }
+                    Send(client, p, id, null);
+                    if (!Assets.AssetProvider.External && p.playerBodyAnimator != null)
+                    {
+                        float speed = p.playerBodyAnimator.GetFloat("animationSpeed");
+                        if (manager.IsServer) SyncAnimationClient(p, LegacyFrame.RemoteState(id), speed);
+                        else SyncAnimation(p, LegacyFrame.RemoteState(id), speed);
+                    }
+                }
+                else
+                {
+                    p.StartPerformingEmoteClientRpc();
+                    Send(client, p, id, null);
+                    if (p.playerBodyAnimator != null)
+                        SyncAnimationClient(p, LegacyFrame.RemoteState(id), p.playerBodyAnimator.GetFloat("animationSpeed"));
+                }
+                if (EmotePatch.IsSign(id))
+                {
+                    var signBytes = EmotePatch.CurrentSign(p);
+                    if (signBytes != null && signBytes.Length > 0)
+                        Send(client, p, 0, Encoding.UTF8.GetString(signBytes));
+                }
             }
         }
 

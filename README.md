@@ -1,31 +1,32 @@
 # BetterEmotes V81
 
-按住 **V** 选动作，松开就能敬礼、鼓掌或跳舞。按 **0** 写下「别开门」，回车举牌。**1.1.3 支持和原版 BetterEmotes 1.5.8 队友互看动作和牌文**，双方可以保留各自的插件。
+按住 **V** 选动作，松开就能敬礼、鼓掌或跳舞。按 **0** 写下「别开门」，回车举牌。**1.2.0 兼容性大修全面支持与原版 BetterEmotes 1.5.8 队友双向互看动作和牌文**，双方可以保留各自的插件。
 
-Hold **V** to pick a gesture and release to perform it. Press **0** to write a sign and **Enter** to show it. Version **1.1.3** lets you share gestures and signs with BetterEmotes 1.5.8 players.
+Hold **V** to pick a gesture and release to perform it. Press **0** to write a sign and **Enter** to show it. Version **1.2.0** is a major compatibility overhaul with full BetterEmotes 1.5.8 two-way interop, V81 host late-join replay, and built-in/external fixes.
 
 ## 实机效果 · Visual Preview
 
-内置蹲踢舞（按 **9**）已优化全周期腿部弯曲与第一人称视角高度，深蹲支撑、前踢屈膝、脚踝随动和视线净空更自然；混装房间中可直接看到原版 BetterEmotes 1.5.8 队友的动作与自定义牌文。
+内置蹲踢舞（按 **9**）已优化全周期腿部弯曲与第一人称视角高度，滑步舞（**6**）与抖臀舞（**7**）同步升级为无扭转腿部骨骼；混装房间中可直接看到原版 BetterEmotes 1.5.8 队友的动作与自定义牌文。
 
-![1.1.3 内置蹲踢舞第三人称斜前方姿势与第一人称视角对照](docs/showcase/prisyadka-113.jpg)
+![1.2.0 内置蹲踢舞第三人称斜前方姿势与第一人称视角对照](docs/showcase/prisyadka-113.jpg)
 
-![V81 1.1.3 房主实时查看 BetterEmotes 1.5.8 队友举牌](docs/showcase/mixed-158.jpg)
+![V81 1.2.0 房主实时查看 BetterEmotes 1.5.8 队友举牌](docs/showcase/mixed-158.jpg)
 
 ## 组队前先看房主装了什么 · Multiplayer
 
 | 队友组合 · Players | 房主要求 · Host |
 | --- | --- |
-| V81 1.1.3 ↔ BetterEmotes 1.5.8 | 房主需运行这两个版本之一，负责转发。The host needs either version to relay gestures and signs. |
-| V81 ↔ V81 | 直连配对成功后，房主可以不装。Paired V81 players can use an unmodded host. |
+| V81 1.2.0 ↔ BetterEmotes 1.5.8 | 房主需运行这两个版本之一负责转发；**V81 1.2.0 当房主时**还会向后进房或重连的 1.5.8 队友自动补发当前动作和牌文。The host needs either version; a **V81 1.2.0 host** also replays ongoing gestures and signs to late-joining 1.5.8 teammates. |
+| V81 ↔ V81 | 直连配对成功后，房主可以不装，且重连自动补发当前动作和牌文。Paired V81 players can use an unmodded host with automatic reconnect replay. |
 
-**每台客户端只启用一个版本。** V81 玩家只需安装 BepInEx 5 和 BetterEmotesV81。原版队友可继续使用 1.5.8 及其依赖。使用 V81 1.1.2 的玩家请先升级，单独导入动画文件无法增加联机功能。
+**每台客户端只启用一个版本。** V81 玩家只需安装 BepInEx 5 和 BetterEmotesV81。原版队友可继续使用 1.5.8 及其依赖。使用 V81 1.1.2 及更早版本的玩家请先升级，单独导入动画文件无法增加联机功能。
 
-## 这次更新
+## 1.2.0 兼容性大修亮点
 
-- 按 **9** 蹲踢时，如果其他效果临时改变移速，取消后舞蹈减速不再累积。跳舞期间仍按配置减速。
-- 全面优化内置蹲踢舞全周期骨骼表现与第一人称踢腿视野：修正起势、前踢、回收与深蹲换腿时的膝盖弯曲、支撑脚落点与脚踝随动，并降低第一人称靴子高度以保持前方视野清晰。队友看到的姿势和节奏取决于各自的动画资源。
-- 内置八种额外动作、轮盘、举牌和拍手音效。轮盘也能选游戏自带的跳舞与指向，原有快捷键照常可用。
+- **原版 1.5.8 互通与后进房补发**：支持 V81 与原版 1.5.8 双向互看全部自定义动作、停止和牌文；V81 1.2.0 当房主时，后进房/重连的原版 1.5.8 队友也能立刻看到房内正在进行的动作与举牌文字。
+- **外置双包远端动作修复**：使用 `ExternalOnly` 或 `Auto`（加载 1.5.8 双包）时，修复看内置版或其他队友做自定义动作可能停在待机不动的问题。
+- **内置动作与换装优化**：优化蹲踢舞（9）全周期膝踝姿态与第一人称靴子高度，滑步舞（6）和抖臀舞（7）同步改用无扭转腿部骨骼；在飞船更换服装后，第一人称蹲踢腿部材质会自动同步。
+- **切换、载具与移速修复**：从原版跳舞（1）/指向（2）直接切到自定义动作更顺滑且不再打断混装队友；在公司巡航车内自动屏蔽/退出动作与轮盘，死亡或切菜单不再卡住轮盘；修复蹲踢期间移速受其他效果影响后可能越跑越慢的问题。
 
 ## 动作来源
 
@@ -72,15 +73,15 @@ BetterEmotes/
 
 ## 联机范围
 
-V81 直连配对成功时会补发当前动作和牌文。混装房间请在队友进房后再举牌，原版与 V81 之间的重连补发尚未验证。未安装模组的房主无法为原版转发动作或牌文。
+V81 直连配对成功时会补发当前动作和牌文。混装房间中，**V81 1.2.0 房主**会自动向后进房或重连的原版 1.5.8 队友补发当前动作和牌文；若由原版 1.5.8 当房主，原版自身不带后进房补发，请在队友进房后再举牌。未安装模组的房主无法为原版转发动作或牌文。
 
-同机 Windows 回环已测试。Steam 独立账号和跨电脑 LAN 混装尚未验收。请勿在牌文中写入私人信息。手柄、VR 和其他动画模组组合未全面测试。
+同机 Windows 回环已测试（含 BuiltIn、ExternalOnly 与原版 1.5.8 三端混装及后进房补发）。Steam 独立账号和跨电脑 LAN 混装尚未验收。请勿在牌文中写入私人信息。手柄、VR 和其他动画模组组合未全面测试。
 
 ## English
 
-**Install BepInEx 5 and BetterEmotesV81.** Enable only one version per client. Teammates using BetterEmotes 1.5.8 can keep it and its dependencies. If you use V81 1.1.2, update to 1.1.3 for mixed rooms. Importing animation files alone won’t enable multiplayer compatibility.
+**Install BepInEx 5 and BetterEmotesV81.** Enable only one version per client. Teammates using BetterEmotes 1.5.8 can keep it and its dependencies. If you use V81 1.1.2 or earlier, update to 1.2.0 for full mixed-room compatibility. Importing animation files alone won’t enable multiplayer compatibility.
 
-Press **9** for Prisyadka. Its slowdown no longer stacks after cancellation when another effect changes your speed mid-dance. The built-in kick now optimizes the full squat-kick cycle (knee flexion, planted foot placement, smooth ankle follow-through, and twist-free leg orientation) and lowers first-person legs to keep the center view clear. Each player sees their own local animations, so poses and timing can differ.
+**1.2.0 highlights:** Full two-way interop with BetterEmotes 1.5.8 plus automatic late-join/reconnect replay of active gestures and sign text when hosted by V81 1.2.0; fixed remote custom gestures not animating for `ExternalOnly`/`Auto` (1.5.8 bundle) observers; clean transitions from vanilla Dance/Point into custom gestures; Company Cruiser & menu/death safety guards; suit material sync on first-person kick boots; twist-free leg IK across Prisyadka, Griddy, and Twerk; and no stacked slowdown when another effect changes speed mid-dance. Each player sees their own local animations, so poses and timing can differ.
 
 Eight extra gestures, the wheel, signs and clap sounds are built in. The wheel also supports Dance and Point. Both vanilla shortcuts still work.
 
@@ -90,7 +91,7 @@ Set `AssetSource` under `[Assets]` in the config and restart. `Auto` prefers a c
 
 Hold the left bumper and aim with the right stick. Use D-pad left/right to change pages and the west/east face buttons to submit/cancel. Edit `BepInEx/config/alan.betteremotes.v81.cfg` with the game closed to change bindings, individual gestures, cooldowns, movement speed and wheel behavior.
 
-Paired V81 players can exchange actions and sign text with a stock host. Reconnecting direct peers receive the current gesture and sign when pairing succeeds. For mixed rooms, the host must run V81 1.1.3 or original BetterEmotes 1.5.8 to relay gestures and signs. Replay after reconnect in mixed rooms is unverified. Local Windows loopback has been tested. Separate Steam accounts and cross-PC LAN remain unverified. The sign uses game fonts and can fall back to an installed Chinese font on Windows. Unsupported characters may appear as squares. Controller and VR compatibility remain unverified.
+Paired V81 players can exchange actions and sign text with a stock host. Reconnecting direct peers receive the current gesture and sign when pairing succeeds. For mixed rooms, the host must run V81 1.2.0 or original BetterEmotes 1.5.8 to relay gestures and signs; a V81 1.2.0 host also replays ongoing gestures and sign text to late-joining 1.5.8 players (original 1.5.8 hosts do not replay prior signs). Local Windows loopback (BuiltIn + ExternalOnly + original 1.5.8, including late-join replay) has been tested. Separate Steam accounts and cross-PC LAN remain unverified. The sign uses game fonts and can fall back to an installed Chinese font on Windows. Unsupported characters may appear as squares. Controller and VR compatibility remain unverified.
 
 ## 灵感来源与致谢 / Inspiration & Credits
 
@@ -101,4 +102,4 @@ Paired V81 players can exchange actions and sign text with a stock host. Reconne
 代码按 MIT 开源，对应源码见下方链接。第三方资源由各自权利人保留权利。本项目的开发、文档与图标绘制使用了 AI 辅助。
 Code is available under MIT. Third-party assets are excluded. AI assisted development, documentation and original icon design.
 
-[完整对应源码与构建说明 · Corresponding source and build files · v1.1.3](https://github.com/AlanCratys/BetterEmotesV81/tree/v1.1.3)
+[完整对应源码与构建说明 · Corresponding source and build files · v1.2.0](https://github.com/AlanCratys/BetterEmotesV81/tree/v1.2.0)
