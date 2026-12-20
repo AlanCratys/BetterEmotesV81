@@ -41,7 +41,7 @@ namespace BetterEmote.AssetScripts
         private int displayed = -1;
         private bool displayedController;
         private float angle;
-        private float pageCurrentCooldown = PageCooldown;
+        private float nextPageAt;
 
         private Vector2 centerScreen;
 
@@ -68,6 +68,7 @@ namespace BetterEmote.AssetScripts
             stopEmote = false;
             lastDirection = Vector2.zero;
             displayed = -1;
+            nextPageAt = 0f;
             selectedEmoteID = 0;
             selectionBlock?.gameObject.SetActive(false);
             if (!GameValues.localPlayerUsingController)
@@ -123,21 +124,35 @@ namespace BetterEmote.AssetScripts
         private void Update()
         {
             Plugin.Trace("EmoteWheel.Update()");
+            ReadScroll();
             wheelSelection();
             updateSelectionArrow();
-            if (pageCurrentCooldown > 0f)
-            {
-                pageCurrentCooldown -= Time.deltaTime;
-            }
+            RefreshChoice();
+        }
+
+        internal void ReadScroll()
+        {
+            if (pages.Length < 2) return;
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.pageDownKey.wasPressedThisFrame) alterPage(1);
+            else if (keyboard != null && keyboard.pageUpKey.wasPressedThisFrame) alterPage(-1);
+            if (Mouse.current == null) return;
+            int step = Motion.WheelStep(Mouse.current.scroll.ReadValue().y,
+                Settings.EmoteWheelNextInput.keyboard, Settings.EmoteWheelPreviousInput.keyboard);
+            if (step != 0) alterPage(step);
+        }
+
+        private void RefreshChoice()
+        {
             if (selectionBlock != null && selectionBlock.gameObject.activeSelf)
             {
                 Plugin.Trace("Selection block active self");
-                selectedEmoteID = currentBlock + Mathf.RoundToInt(TotalBlocks / 4) + TotalBlocks * pageNumber;
+                selectedEmoteID = Motion.WheelChoice(currentBlock + 1, pageNumber, EmoteDefs.getEmoteCount());
             }
             else
             {
                 Plugin.Trace("Selection block nooo active self");
-                selectedEmoteID = EmoteDefs.getEmoteCount() + 2;
+                selectedEmoteID = 0;
             }
             bool controllerNow = GameValues.localPlayerUsingController;
             if (displayed != selectedEmoteID || displayedController != controllerNow)
@@ -181,13 +196,14 @@ namespace BetterEmote.AssetScripts
         public void alterPage(int byValue)
         {
             Plugin.Trace("EmoteWheel.pageSelection()");
-            if (pageCurrentCooldown <= 0)
+            if (Time.unscaledTime >= nextPageAt)
             {
                 if (pages.Length < 2) return;
                 pages[pageNumber].SetActive(false);
-                pageNumber = (pageNumber + byValue + pages.Length) % pages.Length;
+                pageNumber = Motion.TurnPage(pageNumber, byValue, pages.Length);
                 pages[pageNumber]?.SetActive(true);
-                pageCurrentCooldown = PageCooldown;
+                nextPageAt = Time.unscaledTime + PageCooldown;
+                RefreshChoice();
                 updatePageInfo();
             }
         }
@@ -197,7 +213,9 @@ namespace BetterEmote.AssetScripts
             Plugin.Trace($"EmoteWheel.updatePageInfo({pageNumber}, {pages.Length})");
             if (pageInformation != null)
             {
-                pageInformation.text = $"<color=#fe6b02><</color> Page {pageNumber + 1}/{pages.Length} <color=#fe6b02>></color>";
+                pageInformation.text = BuiltInUI.Chinese
+                    ? $"< 第 {pageNumber + 1}/{pages.Length} 页 >"
+                    : $"< Page {pageNumber + 1}/{pages.Length} >";
             }
         }
 
@@ -205,12 +223,12 @@ namespace BetterEmote.AssetScripts
         {
             Plugin.Trace($"EmoteWheel.displayEmoteInfo({selectedEmoteID})");
             var bind = new InputBind("", "");
-            string emoteName = AssetProvider.External ? "Empty" : "EMOTES";
+            string emoteName = BuiltInUI.Chinese ? "表情" : AssetProvider.External ? "Empty" : "EMOTES";
             if (selectedEmoteID > 0 && selectedEmoteID <= EmoteDefs.getEmoteCount())
             {
                 var emote = (Emote)selectedEmoteID;
                 bind = Keybinds.getDisplayStrings(Settings.Keybinds.getByEmote(emote));
-                emoteName = emote.ToString().Replace("_", " ");
+                emoteName = BuiltInUI.Chinese ? BuiltInUI.NamesZh[selectedEmoteID - 1] : emote.ToString().Replace("_", " ");
             }
             if (emoteInformation != null)
             {

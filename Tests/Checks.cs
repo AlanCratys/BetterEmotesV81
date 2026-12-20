@@ -34,10 +34,56 @@ static class Checks
 
     static void Main()
     {
+        var original = Convert.FromHexString("100000000000000004001D000000550070006400610074006500430075007200720065006E00740045006D006F0074006500490044005300650072007600650072005200700063000100000000360000000001000000FFFFFFFF010000000000000004010000000C53797374656D2E496E74333201000000076D5F76616C75650008090000000B");
+        Assert(LegacyFrame.Decode(original, true, false, out var obj, out var action, out _) &&
+            obj == 16 && action == 9, "original 1.5.8 kick packet");
+        Assert(!LegacyFrame.Decode(original, false, false, out _, out _, out _), "wrong direction ignored");
+        Assert(!LegacyFrame.Decode(original, true, true, out _, out _, out _), "wrong channel ignored");
+        var model = LegacyFrame.ModelFrame(16, true, 1, false);
+        var modelArgs = Convert.FromHexString("0200000000350000000001000000FFFFFFFF010000000000000004010000000E53797374656D2E426F6F6C65616E01000000076D5F76616C75650001000B003B0000000001000000FFFFFFFF010000000000000004010000000D53797374656D2E55496E74363401000000076D5F76616C7565001001000000000000000B");
+        Assert(model.Length == 184 && model[8] == 2 && model.AsSpan(58).SequenceEqual(modelArgs),
+            "original 1.5.8 model flag and player slot");
+        Assert(LegacyFrame.ModelFrame(16, true, 1, false, true).Length == 68, "model request frame");
+        foreach (string label in new[] { "A", "lan-be-81", "别开门", new string('字',64) })
+        {
+            var message = LegacyFrame.Encode(19, false, 0, label);
+            Assert(LegacyFrame.Decode(message, false, true, out var target, out _, out var result)
+                && result == label && target == 19, "sign UTF8 bytes " + Encoding.UTF8.GetByteCount(label));
+            Assert(!Enumerable.Range(0, message.Length).Any(n => LegacyFrame.Decode(message[..n],
+                false, true, out _, out _, out _)), "truncated sign rejected");
+        }
+        Assert(LegacyFrame.Encode(16, true, 0, new string('字',65)) == null, "oversized sign rejected");
+        original[^1] = 0;
+        Assert(!LegacyFrame.Decode(original, true, false, out _, out _, out _), "malformed record rejected");
+        Assert(Motion.Kick(-1)==0 && Motion.Kick(0)==0 && Motion.Kick(.5f)==.5f && Motion.Kick(1)==1,
+            "kick contact, swing and extension");
+        Assert(Enumerable.Range(-100,201).All(i => Motion.Kick(i/100f)*Motion.Kick(-i/100f)==0),
+            "one planted leg throughout alternating kicks");
+        Assert(Motion.KickFootPitch(-70)==53 && Motion.KickFootPitch(-30)==53 && Motion.KickFootPitch(0)==53,
+            "planted kick foot stays flat");
+        Assert(Enumerable.Range(0,95).All(deg => Motion.KickFootPitch(deg+1)>=Motion.KickFootPitch(deg)),
+            "kick foot pitch increases monotonically with shin angle");
+        Assert(Enumerable.Range(0,61).All(deg => { float ank = Motion.KickFootPitch(deg)-deg; return ank>=35f && ank<=55f; }),
+            "mid-swing ankle stays relaxed and never hyper-extends");
+        Assert(Enumerable.Range(70,26).All(deg => { float ank = Motion.KickFootPitch(deg)-deg; return ank>=45f && ank<=58f; }),
+            "extended kick foot follows the shin through horizontal");
+        float Speed(float current, int id) => EmoteDefs.MovementSpeed(current, id, 0.5f, 0.34f);
+        Assert(Enumerable.Range(0, 100).All(_ => Speed(5f, 9) == 1.7f), "repeated kicks always use the same base speed");
+        Assert(Speed(4f, 9) == 1.36f && Speed(4f, 6) == 2f && Speed(4f, 0) == 4f && Speed(4f, 8) == 4f,
+            "changed base speed follows dance switch, cancel and salute");
+        Assert(EmoteDefs.MovementSpeed(5f, 9, 1f, 0f) == 0f && Speed(5f, 0) == 5f, "zero multiplier needs no division on cancel");
+
         Assert(!Motion.UseExternal(AssetSourceMode.BuiltIn, () => throw new Exception()), "BuiltIn never touches bundles");
         Assert(Motion.UseExternal(AssetSourceMode.Auto, () => true), "Auto selects a complete pair");
         Assert(!Motion.UseExternal(AssetSourceMode.Auto, () => false), "Auto falls back");
         Assert(!Motion.UseExternal(AssetSourceMode.ExternalOnly, () => false), "external load failure");
+        const string up = "<Mouse>/scroll/up", down = "<Mouse>/scroll/down";
+        Assert(Motion.WheelStep(120,up,down)==1 && Motion.WheelStep(-1,up,down)==-1, "wheel both directions");
+        Assert(Motion.WheelStep(0,up,down)==0 && Motion.WheelStep(.01f,down,up)==-1, "wheel idle and reversed bindings");
+        Assert(Motion.WheelStep(120,"<Keyboard>/e",down)==0 && Motion.WheelStep(-120,up,"")==0, "respect custom and disabled bindings");
+        Assert(Motion.TurnPage(0,-1,2)==1 && Motion.TurnPage(1,1,2)==0 && Motion.TurnPage(0,1,1)==0, "page wrap");
+        Assert(Motion.WheelChoice(0,1,10)==9 && Motion.WheelChoice(1,1,10)==10 &&
+            Enumerable.Range(2,6).All(i=>Motion.WheelChoice(i,1,10)==0), "second page kick sign and six empty slots");
         Assert(Enumerable.Range(0,8).All(i=> Motion.Sector(i*45+22.5f)==i &&
             Motion.Sector(i*45-360)==i), "wheel centers and boundaries");
         Assert(Motion.Blend(float.NaN)==0 && Motion.Blend(0)==0 && Motion.Blend(.09f)==.5f &&
@@ -221,8 +267,6 @@ namespace BetterEmote
 namespace BetterEmote.Utils
 {
     public static class GameValues { public static PlayerControllerB localPlayerController; }
-    public enum Emote { Sign=10 }
-    public enum AltEmote { Sign_Text=1010 }
 }
 namespace BetterEmote.Patches
 {

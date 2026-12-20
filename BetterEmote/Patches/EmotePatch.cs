@@ -5,6 +5,7 @@ using BetterEmote.Utils;
 using GameNetcodeStuff;
 using HarmonyLib;
 using System.Collections.Generic;
+using System.Reflection.Emit;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,8 +17,6 @@ namespace BetterEmote.Patches
         private sealed class Active
         {
             public RuntimeAnimatorController Original, Installed;
-            public float Speed, AppliedSpeed;
-            public bool ChangedSpeed;
             public bool IsLocal;
             public int Id;
             public ulong ClientId, SteamId;
@@ -117,6 +116,7 @@ namespace BetterEmote.Patches
                     LocalPlayer.CustomSignInputField.gameObject.SetActive(true);
             }
             EmoteSession.Move(emoteID);
+            LegacyBridge.Move(p, emoteID);
             return false;
         }
 
@@ -147,7 +147,6 @@ namespace BetterEmote.Patches
                 active.Add(p, state);
                 if (AssetProvider.External) animator.runtimeAnimatorController = controller;
             }
-            RestoreSpeed(p, state);
             if (IsSign(state.Id) && !IsSign(id)) RestoreSign(state);
             if (AssetProvider.External && isLocal && (IsSign(id) || id == (int)Emote.Prisyadka)) LocalPlayer.PrepareArms(p);
             // A replay can carry sign text immediately after its action, in the same tick.
@@ -157,13 +156,6 @@ namespace BetterEmote.Patches
                 state.ShowProps(p, id);
             }
             state.Id = id;
-            if (isLocal && !Settings.DisableSpeedChange && id is (int)Emote.Griddy or (int)Emote.Prisyadka)
-            {
-                state.Speed = p.movementSpeed;
-                state.AppliedSpeed = state.Speed * (id == (int)Emote.Griddy ? Settings.GriddySpeed : Settings.PrisyadkaSpeed);
-                p.movementSpeed = state.AppliedSpeed;
-                state.ChangedSpeed = true;
-            }
             if (AssetProvider.External) animator.SetInteger(EmoteNumber, id);
             else state.Motion = ProceduralEmoteRig.Play(p, id, isLocal, state.Sign?.transform);
             p.performingEmote = true;
@@ -201,6 +193,7 @@ namespace BetterEmote.Patches
             state.SignTarget.font = SignFont.For(state.OriginalFont, value);
             state.SignTarget.text = value;
             state.SignText = bytes;
+            if (state.IsLocal) LegacyBridge.Sign(p, value);
             return true;
         }
 
@@ -222,14 +215,35 @@ namespace BetterEmote.Patches
         {
             if (!Restore(p)) return false;
             EmoteSession.Move(0);
+            LegacyBridge.Move(p, 0);
             return true;
         }
 
-        private static void RestoreSpeed(PlayerControllerB p, Active state)
+        // Scale only the value consumed by Update. Never persist a dance multiplier
+        // in the player's base speed, even if cleanup fails or another mod changes it.
+        [HarmonyPatch(typeof(PlayerControllerB), "Update"), HarmonyTranspiler]
+        private static IEnumerable<CodeInstruction> ScaleMovement(IEnumerable<CodeInstruction> instructions)
         {
-            if (state.ChangedSpeed && Mathf.Approximately(p.movementSpeed, state.AppliedSpeed))
-                p.movementSpeed = state.Speed;
-            state.ChangedSpeed = false;
+            var speed = typeof(PlayerControllerB).GetField(nameof(PlayerControllerB.movementSpeed));
+            var scale = typeof(EmotePatch).GetMethod(nameof(DanceSpeed),
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            bool found = false;
+            foreach (var instruction in instructions)
+            {
+                yield return instruction;
+                if (instruction.opcode != OpCodes.Ldfld || !speed.Equals(instruction.operand)) continue;
+                found = true;
+                yield return new CodeInstruction(OpCodes.Ldarg_0);
+                yield return new CodeInstruction(OpCodes.Call, scale);
+            }
+            if (!found) Plugin.Logger.LogWarning("No movementSpeed read in PlayerControllerB.Update. Dance speed scaling disabled.");
+        }
+
+        private static float DanceSpeed(float speed, PlayerControllerB player)
+        {
+            if (Settings.DisableSpeedChange || !player.performingEmote ||
+                !TryGetCurrent(player, out var state) || !state.IsLocal) return speed;
+            return EmoteDefs.MovementSpeed(speed, state.Id, Settings.GriddySpeed, Settings.PrisyadkaSpeed);
         }
 
         private static bool Restore(PlayerControllerB p)
@@ -247,7 +261,6 @@ namespace BetterEmote.Patches
                 animator.runtimeAnimatorController = state.Original;
             }
             p.performingEmote = false;
-            RestoreSpeed(p, state);
             if (state.IsLocal)
             {
                 if (p.localArmsRotationTarget == LocalPlayer.freeArmsTarget && LocalPlayer.lockedArmsTarget != null)

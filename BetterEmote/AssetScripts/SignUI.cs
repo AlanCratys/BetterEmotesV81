@@ -1,4 +1,5 @@
 using BetterEmote.Patches;
+using static BetterEmote.Assets.BuiltInUI;
 using GameNetcodeStuff;
 using TMPro;
 using UnityEngine.Events;
@@ -68,7 +69,7 @@ namespace BetterEmote.AssetScripts
             }
             if (previewText != null)
             {
-                previewText.text = "PREVIEW";
+                UpdatePreviewText(string.Empty);
             }
             updateKeybindText();
         }
@@ -80,11 +81,11 @@ namespace BetterEmote.AssetScripts
             InputBind cancel = Keybinds.getDisplayStrings(Settings.Keybinds.SignCancel);
             if (submitText != null)
             {
-                submitText.text = $"<color=orange>{Keybinds.formatInputBind(submit)}</color> Submit";
+                submitText.text = $"<color=orange>{Keybinds.formatInputBind(submit)}</color> " + Local("Submit", "提交");
             }
             if (cancelText != null)
             {
-                cancelText.text = $"<color=orange>{Keybinds.formatInputBind(cancel)}</color> Cancel";
+                cancelText.text = $"<color=orange>{Keybinds.formatInputBind(cancel)}</color> " + Local("Cancel", "取消");
             }
         }
 
@@ -130,7 +131,7 @@ namespace BetterEmote.AssetScripts
             Plugin.Debug("SignUI.UpdateCharactersLeftText()");
             if (charactersLeftText != null)
             {
-                charactersLeftText.text = $"CHARACTERS LEFT: <color=yellow>{(inputField?.characterLimit ?? 0) - (inputField?.text?.Length ?? 0)}</color>";
+                charactersLeftText.text = Local("CHARACTERS LEFT: ", "剩余字符：") + $"<color=yellow>{(inputField?.characterLimit ?? 0) - (inputField?.text?.Length ?? 0)}</color>";
             }
         }
 
@@ -140,9 +141,10 @@ namespace BetterEmote.AssetScripts
             if (previewText != null)
             {
                 previewText.richText = false;
-                previewText.font = Assets.SignFont.For(previewFont, text);
+                var preview = string.IsNullOrEmpty(text) ? Local("PREVIEW", "预览") : text;
+                previewText.font = Assets.SignFont.For(previewFont, preview);
                 if (inputField && inputFont) inputField.textComponent.font = Assets.SignFont.For(inputFont, text);
-                previewText.text = text;
+                previewText.text = preview;
             }
         }
 
@@ -161,8 +163,8 @@ namespace BetterEmote.AssetScripts
                     if (charactersLeftText != null)
                     {
                         charactersLeftText.text = EmoteSession.FitsSignText(inputField.text)
-                            ? "Sign not sent"
-                            : $"Use valid text within {EmoteSession.MaxSignBytes} UTF-8 bytes";
+                            ? Local("Sign not sent", "留言未发送")
+                            : Local($"Use valid text within {EmoteSession.MaxSignBytes} UTF-8 bytes", $"请使用有效文字，最多 {EmoteSession.MaxSignBytes} 个 UTF-8 字节");
                     }
                     return;
                 }

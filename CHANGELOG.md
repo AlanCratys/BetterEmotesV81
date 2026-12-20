@@ -1,3 +1,17 @@
+# 1.1.3
+
+- 现在能看到原版 BetterEmotes 1.5.8 队友开始和停止动作，也能互看牌文。混装时，房主需安装 V81 1.1.3 或原版 1.5.8。每人只启用一个版本。
+- 修复跳舞期间移速被其他效果改动时，反复按 9 并取消后可能越跑越慢的问题。舞蹈中的移速设置仍然生效。
+- 优化内置蹲踢舞全周期骨骼姿态与第一人称腿部视野：修正膝盖屈伸、支撑脚落点、脚踝随动与深蹲节奏，降低第一人称踢腿高度避免遮挡视线。
+- 修复同机联机时断开连接可能导致游戏退出的问题。
+
+## English
+
+- Share gestures, stops and sign text with BetterEmotes 1.5.8 players. Mixed rooms require a host running V81 1.1.3 or BetterEmotes 1.5.8. Enable only one version per player.
+- Fixed a slowdown that could stack after repeatedly starting and stopping Prisyadka when another effect changed movement speed mid-dance. Your configured dance speed still applies.
+- Optimized the full built-in Prisyadka squat-kick cycle (knee bend, planted foot placement, ankle follow-through and squat bounce) and lowered the first-person kick legs to keep the center view unobstructed.
+- Fixed a possible crash when disconnecting during local loopback play.
+
 # 1.1.2
 
 - 轮盘选中跳舞或指向后松开即可执行，保留原版快捷键和动作冷却。修复选中后没有反应的问题。

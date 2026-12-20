@@ -413,6 +413,13 @@ namespace BetterEmote.Netcode
             ClearScope();
         }
 
+        internal static bool Direct(PlayerControllerB p)
+        {
+            foreach (var peer in peers.Values)
+                if (peer.Player == p && peer.Consented && peer.Matches(p)) return true;
+            return false;
+        }
+
         internal static void Move(int id) => Send(Action, id, null);
 
         internal static bool FitsSignText(string value)

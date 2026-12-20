@@ -25,6 +25,12 @@ namespace BetterEmote.Assets
             return original;
         }
 
+        internal static Font LabelFont()
+        {
+            if (!tried) Load();
+            return source;
+        }
+
         static void Load()
         {
             tried = true;

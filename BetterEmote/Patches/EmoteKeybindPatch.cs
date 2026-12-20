@@ -200,6 +200,7 @@ namespace BetterEmote.Patches
         {
             if (!EmoteWheelIsOpened) return;
             var player = boundPlayer;
+            if (context.performed && SelectionWheel != null) SelectionWheel.ReadScroll();
             int id = SelectionWheel != null ? SelectionWheel.selectedEmoteID : 0;
             bool stop = SelectionWheel != null && SelectionWheel.stopEmote;
             CloseWheel(player);
@@ -217,6 +218,11 @@ namespace BetterEmote.Patches
                 CheckEmoteInput(context, Settings.EnabledList[id], id, player);
             }
         }
+
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(PlayerControllerB), "ScrollMouse_performed")]
+        private static bool AllowInventoryScroll(PlayerControllerB __instance) =>
+            !EmoteWheelIsOpened || __instance != boundPlayer;
 
         public static void onEmoteKeyWheelNext(InputAction.CallbackContext context)
         {

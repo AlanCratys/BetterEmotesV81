@@ -1,14 +1,31 @@
 # BetterEmotes V81
 
-按住 **V**，把鼠标移到想做的动作上，松开就能敬礼、鼓掌或跳一段蹲踢舞。按 **3** 竖中指，再按一次换成双手。想无声提醒队友？按 **0** 写下「别开门」，按回车举给他们看。
+按住 **V** 选动作，松开就能敬礼、鼓掌或跳舞。按 **0** 写下「别开门」，回车举牌。**1.1.3 支持和原版 BetterEmotes 1.5.8 队友互看动作和牌文**，双方可以保留各自的插件。
 
-**1.1.2 自带八种额外动作、轮盘、自定义标牌和拍手音效。** 选中跳舞或指向后松开轮盘键即可执行，原版快捷键仍然可用。
+Hold **V** to pick a gesture and release to perform it. Press **0** to write a sign and **Enter** to show it. Version **1.1.3** lets you share gestures and signs with BetterEmotes 1.5.8 players.
 
-- **第一次安装**　安装 BepInEx 5 和 BetterEmotesV81 即可。无需另装动作包、InputUtils 或 Runtime Netcode Patcher。
-- **从 1.0.x 升级**　如果你已经导入 BetterEmotes 1.5.8 的两份资源，更新前先备份。更新后只要文件仍在原位，就会继续使用熟悉的动作。想试新动作，选择 `BuiltIn` 即可，无需删除旧文件。
-- **和队友一起玩**　房主可以不装。两名成功配对的 V81 玩家可以分别使用内置和原版动作，互相看见动作和牌文。Steam 跨账号配对仍在实验中。
+## 实机效果 · Visual Preview
 
-**请停用旧版 BetterEmotes.dll。** 本分支独立维护，兼容 1.5.8 的资源文件，无法与旧版插件互联。
+内置蹲踢舞（按 **9**）已优化全周期腿部弯曲与第一人称视角高度，深蹲支撑、前踢屈膝、脚踝随动和视线净空更自然；混装房间中可直接看到原版 BetterEmotes 1.5.8 队友的动作与自定义牌文。
+
+![1.1.3 内置蹲踢舞第三人称斜前方姿势与第一人称视角对照](docs/showcase/prisyadka-113.jpg)
+
+![V81 1.1.3 房主实时查看 BetterEmotes 1.5.8 队友举牌](docs/showcase/mixed-158.jpg)
+
+## 组队前先看房主装了什么 · Multiplayer
+
+| 队友组合 · Players | 房主要求 · Host |
+| --- | --- |
+| V81 1.1.3 ↔ BetterEmotes 1.5.8 | 房主需运行这两个版本之一，负责转发。The host needs either version to relay gestures and signs. |
+| V81 ↔ V81 | 直连配对成功后，房主可以不装。Paired V81 players can use an unmodded host. |
+
+**每台客户端只启用一个版本。** V81 玩家只需安装 BepInEx 5 和 BetterEmotesV81。原版队友可继续使用 1.5.8 及其依赖。使用 V81 1.1.2 的玩家请先升级，单独导入动画文件无法增加联机功能。
+
+## 这次更新
+
+- 按 **9** 蹲踢时，如果其他效果临时改变移速，取消后舞蹈减速不再累积。跳舞期间仍按配置减速。
+- 全面优化内置蹲踢舞全周期骨骼表现与第一人称踢腿视野：修正起势、前踢、回收与深蹲换腿时的膝盖弯曲、支撑脚落点与脚踝随动，并降低第一人称靴子高度以保持前方视野清晰。队友看到的姿势和节奏取决于各自的动画资源。
+- 内置八种额外动作、轮盘、举牌和拍手音效。轮盘也能选游戏自带的跳舞与指向，原有快捷键照常可用。
 
 ## 动作来源
 
@@ -53,23 +70,19 @@ BetterEmotes/
 
 首次成功加载后，退出游戏，编辑 `BepInEx/config/alan.betteremotes.v81.cfg`，再重启。可调整按键、动作开关、切换间隔、两种舞步的移动速度和轮盘外圈停止选项。默认切换间隔 0.2 秒。这个分支使用配置文件改键。
 
-## 谁能看到动作？
+## 联机范围
 
-房主可以不装。要互相看见动作和牌文，双方都要完成安装并成功配对。未安装者只看到原版表现。配对成功后会补发当前动作和牌文，重连的队友无需让你重新打字。配对失败时仅本地显示。
+V81 直连配对成功时会补发当前动作和牌文。混装房间请在队友进房后再举牌，原版与 V81 之间的重连补发尚未验证。未安装模组的房主无法为原版转发动作或牌文。
 
-同机 Windows 回环已测试。Steam 同房配对仍属实验功能，尚未用独立账号完成验收。跨电脑 LAN 只显示本机效果。请勿在牌文中写入私人信息。手柄、VR 和其他动画模组组合未全面测试。
+同机 Windows 回环已测试。Steam 独立账号和跨电脑 LAN 混装尚未验收。请勿在牌文中写入私人信息。手柄、VR 和其他动画模组组合未全面测试。
 
 ## English
 
-Hold **V**, aim at a gesture and release to salute, clap or kick into a Prisyadka. Press **3** once for the middle finger and again for both hands. To warn a teammate without speaking, press **0**, type “Don’t open it” and hit **Enter** to hold up your sign.
+**Install BepInEx 5 and BetterEmotesV81.** Enable only one version per client. Teammates using BetterEmotes 1.5.8 can keep it and its dependencies. If you use V81 1.1.2, update to 1.1.3 for mixed rooms. Importing animation files alone won’t enable multiplayer compatibility.
 
-**Version 1.1.2 includes eight extra gestures, a wheel, custom signs and clap sounds.** Release the wheel on Dance or Point to use the vanilla action. Both original shortcuts still work.
+Press **9** for Prisyadka. Its slowdown no longer stacks after cancellation when another effect changes your speed mid-dance. The built-in kick now optimizes the full squat-kick cycle (knee flexion, planted foot placement, smooth ankle follow-through, and twist-free leg orientation) and lowers first-person legs to keep the center view clear. Each player sees their own local animations, so poses and timing can differ.
 
-- **New players** only need BepInEx 5 and BetterEmotesV81. No separate asset download, InputUtils or Runtime Netcode Patcher is required.
-- **Upgrading from 1.0.x?** Back up both 1.5.8 bundles before updating. If they stay in place, the plugin keeps using them. Choose `BuiltIn` to try the new gestures without deleting anything.
-- **Playing together?** The host can play without the mod. Paired V81 players can mix built-in and imported visuals. Each sees the same gesture rendered in their own style. Steam pairing across accounts is experimental.
-
-**Disable the old BetterEmotes.dll.** This independent fork supports the original 1.5.8 assets. The old plugin uses a different network protocol.
+Eight extra gestures, the wheel, signs and clap sounds are built in. The wheel also supports Dance and Point. Both vanilla shortcuts still work.
 
 Set `AssetSource` under `[Assets]` in the config and restart. `Auto` prefers a complete compatible pair of bundles and falls back to the original procedural set made for this fork. `BuiltIn` ignores external files. `ExternalOnly` disables the plugin if the pair cannot load.
 
@@ -77,7 +90,7 @@ Set `AssetSource` under `[Assets]` in the config and restart. `Auto` prefers a c
 
 Hold the left bumper and aim with the right stick. Use D-pad left/right to change pages and the west/east face buttons to submit/cancel. Edit `BepInEx/config/alan.betteremotes.v81.cfg` with the game closed to change bindings, individual gestures, cooldowns, movement speed and wheel behavior.
 
-Only paired players with the fork installed can exchange actions and sign text. Reconnecting peers receive the current gesture and sign when pairing succeeds. Local Windows loopback has been tested. Steam pairing is experimental and has not been verified across separate accounts. Cross-PC LAN and unpaired clients get local effects only. The sign uses game fonts and can fall back to an installed Chinese font on Windows. Unsupported characters may appear as squares. Controller and VR compatibility remain unverified.
+Paired V81 players can exchange actions and sign text with a stock host. Reconnecting direct peers receive the current gesture and sign when pairing succeeds. For mixed rooms, the host must run V81 1.1.3 or original BetterEmotes 1.5.8 to relay gestures and signs. Replay after reconnect in mixed rooms is unverified. Local Windows loopback has been tested. Separate Steam accounts and cross-PC LAN remain unverified. The sign uses game fonts and can fall back to an installed Chinese font on Windows. Unsupported characters may appear as squares. Controller and VR compatibility remain unverified.
 
 ## 灵感来源与致谢 / Inspiration & Credits
 
@@ -88,4 +101,4 @@ Only paired players with the fork installed can exchange actions and sign text. 
 代码按 MIT 开源，对应源码见下方链接。第三方资源由各自权利人保留权利。本项目的开发、文档与图标绘制使用了 AI 辅助。
 Code is available under MIT. Third-party assets are excluded. AI assisted development, documentation and original icon design.
 
-[完整对应源码与构建说明 · Corresponding source and build files · v1.1.2](https://github.com/AlanCratys/BetterEmotesV81/tree/v1.1.2)
+[完整对应源码与构建说明 · Corresponding source and build files · v1.1.3](https://github.com/AlanCratys/BetterEmotesV81/tree/v1.1.3)

@@ -12,6 +12,38 @@ namespace BetterEmote.Assets
         internal static int Sector(float degrees) =>
             (int)(((degrees % 360 + 360) % 360) / 45) % 8;
 
+        internal static int WheelStep(float delta, string next, string previous)
+        {
+            if (!(delta > 0 || delta < 0)) return 0;
+            string path = delta > 0 ? "<Mouse>/scroll/up" : "<Mouse>/scroll/down";
+            if (string.Equals(next, path, StringComparison.OrdinalIgnoreCase)) return 1;
+            return string.Equals(previous, path, StringComparison.OrdinalIgnoreCase) ? -1 : 0;
+        }
+
+        internal static int TurnPage(int page, int direction, int pages) =>
+            pages < 2 ? 0 : (page + direction + pages) % pages;
+
+        internal static int WheelChoice(int sector, int page, int count)
+        {
+            int id = sector + 1 + 8 * page;
+            return id > 0 && id <= count ? id : 0;
+        }
+
+        // Zero velocity at foot contact and full extension.
+        internal static float Kick(float swing)
+        {
+            float x = Math.Clamp(swing, 0f, 1f);
+            return x * x * (3f - 2f * x);
+        }
+
+        // V81 foot bone points 53 degrees forward from down at rest.
+        // Keep the planted foot flat, stay relaxed mid-swing, and follow the shin at extension.
+        internal static float KickFootPitch(float shinDegrees)
+        {
+            float s = Math.Clamp(shinDegrees, 0f, 95f);
+            return 53f + s * (0.45f + 0.55f * Math.Clamp(s / 80f, 0f, 1f));
+        }
+
         internal static float Blend(float elapsed)
         {
             if (!(elapsed > 0)) return 0;

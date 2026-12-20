@@ -4,8 +4,8 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "ALAN_TEAM"
 name = "BetterEmotesV81"
-versionNumber = "1.1.2"
-description = "V81 · 按住 V 选择原版或额外动作，松开执行，按 0 写牌。内置八种动作，可沿用 BetterEmotes 1.5.8 资源。Hold V for Dance, Point and eight extra gestures or press 0 to write a sign. No asset download required. Optional 1.5.8 visuals."
+versionNumber = "1.1.3"
+description = "V81 · 按住 V 选动作，按 0 写牌。支持与 BetterEmotes 1.5.8 队友互看动作和牌文，修复蹲踢后可能累积的减速。Hold V for eight extra gestures or press 0 to write a sign. Share both with BetterEmotes 1.5.8 players in supported rooms."
 websiteUrl = "https://github.com/AlanCratys/BetterEmotesV81"
 containsNsfwContent = false
 

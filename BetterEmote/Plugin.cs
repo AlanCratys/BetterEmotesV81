@@ -43,9 +43,14 @@ namespace BetterEmote
             Logger.LogInfo($"{PluginInfo.PLUGIN_GUID} loaded");
         }
 
-        private void Update() => EmoteSession.Tick();
+        private void Update()
+        {
+            EmoteSession.Tick();
+            LegacyBridge.Tick();
+        }
         private void OnDestroy()
         {
+            LegacyBridge.Detach();
             EmoteKeybindPatch.Unbind();
             EmoteSession.Detach();
             harmony?.UnpatchSelf();

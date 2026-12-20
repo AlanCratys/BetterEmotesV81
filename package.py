@@ -23,11 +23,15 @@ assert files["icon.png"].read_bytes()[16:24] == (256).to_bytes(4, "big") * 2
 dll_target = "BepInEx/plugins/BetterEmotesV81/BetterEmotesV81.dll"
 files[dll_target] = dll
 
+gallery_url = p["websiteUrl"].replace("https://github.com/", "https://raw.githubusercontent.com/") + f'/v{p["versionNumber"]}/docs/showcase/'
+store_readme = (root / "README.md").read_bytes().replace(b"](docs/showcase/", b"](" + gallery_url.encode())
+
 out = root / "dist" / f'{p["namespace"]}-{p["name"]}-{p["versionNumber"]}.zip'
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out, "x") as z:
     for name, path in files.items():
-        z.writestr(ZipInfo(name), path.read_bytes(), compress_type=ZIP_DEFLATED)
+        data = store_readme if name == "README.md" else path.read_bytes()
+        z.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
 
 with ZipFile(out) as z:
     names = z.namelist()
@@ -38,6 +42,7 @@ with ZipFile(out) as z:
         for n in names
     )
     for name, path in files.items():
-        assert z.read(name) == path.read_bytes(), name
+        expected = store_readme if name == "README.md" else path.read_bytes()
+        assert z.read(name) == expected, name
 
 print(out.name, len(files), hashlib.sha256(out.read_bytes()).hexdigest())

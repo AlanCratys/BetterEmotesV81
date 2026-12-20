@@ -11,6 +11,9 @@ namespace BetterEmote.Assets
         static readonly Color Orange = new Color32(255, 143, 63, 255);
         static readonly Color Cream = new Color32(255, 245, 212, 255);
         static Font font;
+        internal static readonly string[] NamesZh = { "跳舞", "指向", "竖中指", "鼓掌", "害羞", "格里迪舞", "电臀舞", "敬礼", "蹲踢舞", "举牌" };
+        internal static bool Chinese { get; private set; }
+        internal static string Local(string en, string zh) => Chinese ? zh : en;
         internal static TMP_FontAsset FontAsset => HUDManager.Instance?.chatText?.font ?? TMP_Settings.defaultFontAsset;
 
         static RectTransform Node(Transform parent, string name, float w, float h, float x = 0, float y = 0)
@@ -29,7 +32,14 @@ namespace BetterEmote.Assets
             var r = Node(canvas, name, 0, 0);
             r.gameObject.SetActive(false);
             r.gameObject.AddComponent<HudScale>();
-            if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (!font)
+            {
+                var lang = Application.systemLanguage;
+                Chinese = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("ALAN_TEAM.LethalChinese")
+                    || lang == SystemLanguage.Chinese || lang == SystemLanguage.ChineseSimplified;
+                if (Chinese) font = SignFont.LabelFont();
+                if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
             return r;
         }
 
@@ -85,7 +95,7 @@ namespace BetterEmote.Assets
                     if (n >= names.Length) continue;
                     var cell = Node(group, names[n], 160, 116, Mathf.Cos(angle) * 294, Mathf.Sin(angle) * 294);
                     Label(Node(cell,"Key",130,60,0,24), n < 2 ? "LC" : (n+1 == 10 ? "0" : (n+1).ToString()), 43, Orange);
-                    Label(Node(cell,"Name",157,42,0,-24),names[n],27,Cream);
+                    Label(Node(cell,"Name",157,42,0,-24),Chinese ? NamesZh[n] : names[n],27,Cream);
                 }
             }
             var selection = Node(root, "SelectedEmote", 810, 810);
@@ -113,9 +123,9 @@ namespace BetterEmote.Assets
             switch (step)
             {
                 case 0: font.RequestCharactersInTexture("LC03456789", 43); break;
-                case 1: font.RequestCharactersInTexture("DANCEPOINTMIDDLECLAPSHYGRIDDYTWERKSALUTEKICKSIGN", 27); break;
-                case 2: font.RequestCharactersInTexture("<> Page 12/", 23); break;
-                case 3: font.RequestCharactersInTexture("EMOTES[]0123456789", 30); break;
+                case 1: font.RequestCharactersInTexture(Chinese ? string.Concat(NamesZh) : "DANCEPOINTMIDDLECLAPSHYGRIDDYTWERKSALUTEKICKSIGN", 27); break;
+                case 2: font.RequestCharactersInTexture(Local("<> Page 12/", "<> 第页 12/"), 23); break;
+                case 3: font.RequestCharactersInTexture(Chinese ? "表情[]0123456789" + string.Concat(NamesZh) : "EMOTES[]0123456789", 30); break;
             }
         }
 
@@ -124,7 +134,7 @@ namespace BetterEmote.Assets
             var root = Root(canvas, "SignEditor");
             Panel(Node(root,"Backdrop",724,510), Ink);
             Panel(Node(root,"Stripe",724,7,0,253),Orange);
-            Label(Node(root,"Heading",620,50,0,210),"CREW   /   MESSAGE BOARD",26,Orange);
+            Label(Node(root,"Heading",620,50,0,210),Local("CREW   /   MESSAGE BOARD", "船员留言板"),26,Orange);
             var sign = Node(root,"Sign",640,154,0,100);
             Panel(sign,Cream);
             var preview = Rich(Node(sign,"Text",605,140),42);
@@ -138,7 +148,8 @@ namespace BetterEmote.Assets
             var area = Node(field,"Text Area",612,94);
             area.gameObject.AddComponent<RectMask2D>();
             var hint = Rich(Node(area,"Placeholder",610,90),26);
-            hint.text = "Type a message";
+            hint.text = Local("Type a message", "请输入留言");
+            hint.font = SignFont.For(hint.font, hint.text);
             hint.color = Color.gray;
             var text = Rich(Node(area,"Text",610,90),28);
             text.color = Cream;

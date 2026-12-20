@@ -31,6 +31,14 @@ namespace BetterEmote.Utils
         internal static readonly Emote[] All = (Emote[])Enum.GetValues(typeof(Emote));
         public static int getEmoteCount() => All.Length;
 
+        internal static float MovementSpeed(float speed, int id, float griddy, float prisyadka) =>
+            (Emote)id switch
+            {
+                Emote.Griddy => speed * griddy,
+                Emote.Prisyadka => speed * prisyadka,
+                _ => speed
+            };
+
         public static int normalizeEmoteNumber(int number)
         {
             if (number >= 1000)

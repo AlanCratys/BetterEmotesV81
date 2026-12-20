@@ -169,7 +169,12 @@ namespace BetterEmote.Netcode
             {
                 cancel.Cancel();
                 Pipe.Dispose();
-                cancel.Dispose();
+                // Unity Mono reads the registration's token in the native pipe
+                // completion callback, even after cancellation and handle close.
+                var pending = Task.WhenAll(Opened, (Task)Reader ?? Task.CompletedTask,
+                    (Task)Writer ?? Task.CompletedTask);
+                _ = pending.ContinueWith(_ => cancel.Dispose(), CancellationToken.None,
+                    TaskContinuationOptions.None, TaskScheduler.Default);
             }
         }
 

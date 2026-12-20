@@ -10,23 +10,29 @@ namespace BetterEmote.Assets
         Mesh mesh;
         Material board;
         Transform[] joints;
+        readonly float[] lengths=new float[6];
 
         internal void Kick(Transform view, float phase)
         {
             for (int i=0;i<2;i++)
             {
                 int side=2*i-1;
-                float kick=Mathf.Max(0,side*Mathf.Sin(phase));
-                Vector3 hip=new Vector3(side*.19f,-.63f,.04f);
-                Vector3 knee=new Vector3(side*.21f,-.31f-.13f*kick,.47f+.08f*kick);
-                Vector3 foot=knee+new Vector3(0,Mathf.Lerp(-.51f,.20f,kick),.12f+.44f*kick);
-                Set(i*3,hip,knee);
-                Set(i*3+1,knee,foot);
-                Set(i*3+2,foot,foot+new Vector3(0,.14f,.12f));
+                float kick=Motion.Kick(side*Mathf.Sin(phase));
+                int j=i*3;
+                Vector3 hip=new Vector3(side*.20f,-.82f,.02f);
+                Vector3 knee=hip+new Vector3(side*.04f,.22f-.08f*kick,.46f+.08f*kick).normalized*lengths[j];
+                // Rotate the shin through the arc instead of shortening it mid-kick.
+                var shin=Quaternion.AngleAxis(-15f-78f*kick,Vector3.right)*Vector3.down;
+                Vector3 foot=knee+shin*lengths[j+1];
+                Set(j,hip,knee);
+                Set(j+1,knee,foot);
+                Set(j+2,foot,foot+new Vector3(0,.06f+.14f*kick,.16f-.04f*kick));
             }
             void Set(int i,Vector3 a,Vector3 b)
             {
-                joints[i].SetPositionAndRotation(view.TransformPoint(a),view.rotation*Quaternion.LookRotation(Vector3.right,(b-a).normalized));
+                var direction=(b-a).normalized;
+                var forward=Vector3.Cross(Vector3.right,direction);
+                joints[i].SetPositionAndRotation(view.position+view.rotation*a,view.rotation*Quaternion.LookRotation(forward,direction));
             }
         }
 
@@ -105,14 +111,15 @@ namespace BetterEmote.Assets
                 var hip=p.playerBodyAnimator.transform.Find("spine/thigh."+side);
                 var knee=hip.Find("shin."+side);
                 var foot=knee.Find("foot."+side);
-                void Tube(Transform bone, Vector3 delta, float width, float depth, bool boot)
+                void Tube(Vector3 delta, float width, float depth, bool boot)
                 {
                     int first=verts.Count, index=bones.Count;
                     var pivot=new GameObject("KickJoint").transform;
                     pivot.SetParent(go.transform,false);
                     bones.Add(pivot);
                     binds.Add(Matrix4x4.identity);
-                    var axis=Quaternion.FromToRotation(Vector3.up,delta.normalized);
+                    own.lengths[index]=delta.magnitude*go.transform.lossyScale.y;
+                    delta=Vector3.up*delta.magnitude;
                     for(int j=0;j<5;j++)
                     {
                         float t=j*.25f;
@@ -120,7 +127,7 @@ namespace BetterEmote.Assets
                         for(int k=0;k<12;k++)
                         {
                             float a=k*Mathf.PI/6;
-                            var offset=axis*new Vector3(Mathf.Cos(a)*width,0,Mathf.Sin(a)*depth)*scale;
+                            var offset=new Vector3(Mathf.Cos(a)*width,0,Mathf.Sin(a)*depth)*scale;
                             verts.Add(delta*t+offset);
                             weights.Add(new BoneWeight{boneIndex0=index,weight0=1});
                             uv.Add(boot ? new Vector2(.02f,.02f) : new Vector2(.43f+k*.002f,.45f+t*.05f));
@@ -130,9 +137,9 @@ namespace BetterEmote.Assets
                         }
                     }
                 }
-                Tube(hip,knee.localPosition,.113f,.12f,false);
-                Tube(knee,foot.localPosition,.098f,.11f,false);
-                Tube(foot,new Vector3(0,.26f,0),.104f,.10f,true);
+                Tube(knee.localPosition,.113f,.12f,false);
+                Tube(foot.localPosition,.098f,.11f,false);
+                Tube(new Vector3(0,.26f,0),.104f,.10f,true);
             }
             own.mesh=new Mesh{name="Kick boots",vertices=verts.ToArray(),uv=uv.ToArray(),triangles=tris.ToArray(),
                 boneWeights=weights.ToArray(),bindposes=binds.ToArray()};
