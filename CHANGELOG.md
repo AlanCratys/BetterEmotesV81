@@ -1,14 +1,17 @@
 # 1.2.0
 
-- **原版 BetterEmotes 1.5.8 全面双向互通**：可与保留原版 1.5.8 的队友互看动作、停止与自定义牌文；当房主运行 V81 1.2.0 时，后进房或重连的原版 1.5.8 队友也能自动收到房内正在进行的动作与牌文。
+- **原版 BetterEmotes 1.5.8 双向互通**：可与保留原版 1.5.8 的队友互看动作、停止与自定义牌文；当房主运行 V81 1.2.0 时，后进房或重连的原版 1.5.8 队友也能自动收到房内正在进行的动作与牌文。
 - **修复外置原版资源远端动作不播放与道具绑定**：使用 `ExternalOnly` 或 `Auto` 加载 1.5.8 双包时，现在可以正确播放队友发起的所有自定义动作（含与内置版 V81 队友混装），并修复首次举牌与第一人称蹲踢腿部在外置动画控制器下未绑定的问题。
 - **修复原版动作切自定义动作冲突**：从游戏自带跳舞（1）或指向（2）直接切换到自定义动作时，不再残留原版动作叠加，也不会在混装房间里被原版待机状态打断。
 - **优化内置骨骼与换装表现**：全面优化蹲踢舞全周期膝踝弯曲与第一人称踢腿视野，滑步舞（6）与抖臀舞（7）同步改用无扭转腿部骨骼；在飞船换装后，第一人称蹲踢腿部材质会自动跟随新服装。
 - **修复巡航车、减速累积与断连问题**：在公司巡航车驾驶/乘坐状态下禁用并自动退出自定义动作与轮盘，补齐死亡/菜单/空引用防护；修复蹲踢期间移速被其他效果改动后可能越跑越慢的问题，并修复同机联机断连可能闪退的问题。
 
+- 混装时原版 1.5.8 客机偶有 `SignUI.Update` 报错。遇到举牌异常可改用 V81 版。
+
 ## English
 
-- **Full BetterEmotes 1.5.8 two-way interop**: Share custom gestures, stops, and sign text with teammates running original BetterEmotes 1.5.8. When the host runs V81 1.2.0, late-joining or reconnecting 1.5.8 players automatically receive ongoing gestures and sign text.
+- Original 1.5.8 clients may log a `SignUI.Update` error in mixed rooms. Switch to V81 if signs misbehave.
+- **BetterEmotes 1.5.8 two-way interop**: Share custom gestures, stops, and sign text with teammates running original BetterEmotes 1.5.8. When the host runs V81 1.2.0, late-joining or reconnecting 1.5.8 players automatically receive ongoing gestures and sign text.
 - **Fixed external-bundle remote animations & prop binding**: Players using `ExternalOnly` or `Auto` with 1.5.8 bundles now reliably animate remote teammates' custom gestures (including when paired with `BuiltIn` V81 players), and external Sign / first-person Prisyadka props now bind cleanly to the Animator on first use.
 - **Clean vanilla-to-custom transitions**: Switching directly from vanilla Dance (1) or Point (2) into a custom gesture no longer leaves the vanilla animation layered underneath or resets remote 1.5.8 teammates back to idle.
 - **Built-in rig & suit fixes**: Optimized the full built-in Prisyadka squat-kick cycle and lowered first-person kick boots to keep the center view clear; upgraded Griddy (6) and Twerk (7) to twist-free leg IK; first-person kick boots now follow suit changes.

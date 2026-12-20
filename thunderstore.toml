@@ -5,7 +5,7 @@ schemaVersion = "0.0.1"
 namespace = "ALAN_TEAM"
 name = "BetterEmotesV81"
 versionNumber = "1.2.0"
-description = "V81 兼容性大修 · 按住 V 选动作，按 0 写牌。支持与 BetterEmotes 1.5.8 双向互通、V81 房主后进房补发与外置包远端动作。Hold V for 8 extra gestures or 0 to write a sign. Full 1.5.8 interop, V81 host late-join replay, and built-in/external fixes."
+description = "按住 V 选动作，按 0 写牌。与 BetterEmotes 1.5.8 队友互看动作和牌文，V81 房主支持后进房补发。Hold V for gestures or 0 for signs. Share both with BetterEmotes 1.5.8 players and replay active gestures for late joiners on V81 hosts."
 websiteUrl = "https://github.com/AlanCratys/BetterEmotesV81"
 containsNsfwContent = false
 

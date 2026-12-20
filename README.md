@@ -1,8 +1,8 @@
 # BetterEmotes V81
 
-按住 **V** 选动作，松开就能敬礼、鼓掌或跳舞。按 **0** 写下「别开门」，回车举牌。**1.2.0 兼容性大修全面支持与原版 BetterEmotes 1.5.8 队友双向互看动作和牌文**，双方可以保留各自的插件。
+按住 **V** 选动作，松开就能敬礼、鼓掌或跳舞。按 **0** 写下「别开门」，回车举牌。**1.2.0 支持与原版 BetterEmotes 1.5.8 队友双向互看动作和牌文**，双方可以保留各自的插件。
 
-Hold **V** to pick a gesture and release to perform it. Press **0** to write a sign and **Enter** to show it. Version **1.2.0** is a major compatibility overhaul with full BetterEmotes 1.5.8 two-way interop, V81 host late-join replay, and built-in/external fixes.
+Hold **V** to pick a gesture and release to perform it. Press **0** to write a sign and **Enter** to show it. Version **1.2.0** is an update with BetterEmotes 1.5.8 two-way interop, V81 host late-join replay, and built-in/external fixes.
 
 ## 实机效果 · Visual Preview
 
@@ -75,11 +75,15 @@ BetterEmotes/
 
 V81 直连配对成功时会补发当前动作和牌文。混装房间中，**V81 1.2.0 房主**会自动向后进房或重连的原版 1.5.8 队友补发当前动作和牌文；若由原版 1.5.8 当房主，原版自身不带后进房补发，请在队友进房后再举牌。未安装模组的房主无法为原版转发动作或牌文。
 
+**混装提示**　原版 1.5.8 客机偶有 `SignUI.Update` 报错。遇到举牌异常，建议该队友也换用 V81 版，每台电脑只启用一个版本。
+
 同机 Windows 回环已测试（含 BuiltIn、ExternalOnly 与原版 1.5.8 三端混装及后进房补发）。Steam 独立账号和跨电脑 LAN 混装尚未验收。请勿在牌文中写入私人信息。手柄、VR 和其他动画模组组合未全面测试。
 
 ## English
 
-**Install BepInEx 5 and BetterEmotesV81.** Enable only one version per client. Teammates using BetterEmotes 1.5.8 can keep it and its dependencies. If you use V81 1.1.2 or earlier, update to 1.2.0 for full mixed-room compatibility. Importing animation files alone won’t enable multiplayer compatibility.
+**Mixed rooms**  Original 1.5.8 clients may log a `SignUI.Update` error. If signs misbehave, switch the affected client to V81.
+
+**Install BepInEx 5 and BetterEmotesV81.** Enable only one version per client. Teammates using BetterEmotes 1.5.8 can keep it and its dependencies. If you use V81 1.1.2 or earlier, update to 1.2.0 for mixed-room gesture and sign support. Importing animation files alone won’t enable multiplayer compatibility.
 
 **1.2.0 highlights:** Full two-way interop with BetterEmotes 1.5.8 plus automatic late-join/reconnect replay of active gestures and sign text when hosted by V81 1.2.0; fixed remote custom gestures not animating for `ExternalOnly`/`Auto` (1.5.8 bundle) observers; clean transitions from vanilla Dance/Point into custom gestures; Company Cruiser & menu/death safety guards; suit material sync on first-person kick boots; twist-free leg IK across Prisyadka, Griddy, and Twerk; and no stacked slowdown when another effect changes speed mid-dance. Each player sees their own local animations, so poses and timing can differ.
 
