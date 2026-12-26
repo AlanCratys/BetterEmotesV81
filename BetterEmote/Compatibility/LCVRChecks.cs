@@ -1,3 +1,4 @@
+using BepInEx.Bootstrap;
 using BetterEmote.Utils;
 using HarmonyLib;
 using System;
@@ -16,7 +17,11 @@ namespace BetterEmote.Compatibility
             Plugin.Debug("LCVRChecks.StartPostfix()");
             try
             {
-                if (AccessTools.Property(AccessTools.TypeByName("LCVR.Plugin"), "Flags")?.GetValue(null) is Enum flags && Array.Exists(flags.ToString().Split(','), name => name.Trim() == "VR"))
+                Type lcvrPlugin = Chainloader.PluginInfos.TryGetValue("io.daxcess.lcvr", out var lcvrInfo) && lcvrInfo?.Instance != null
+                    ? lcvrInfo.Instance.GetType().Assembly.GetType("LCVR.Plugin", throwOnError: false)
+                    : null;
+                lcvrPlugin ??= AccessTools.TypeByName("LCVR.Plugin");
+                if (AccessTools.Property(lcvrPlugin, "Flags")?.GetValue(null) is Enum flags && Array.Exists(flags.ToString().Split(','), name => name.Trim() == "VR"))
                 {
                     Plugin.Debug($"Found VR mode on LCVR, disabiling self emotes");
                     Settings.DisableModelOverride = true;

@@ -40,14 +40,10 @@ namespace BetterEmote.Compatibility
         public static bool hasMod(string guid)
         {
             Plugin.Debug($"Compatibility.hasMod({guid})");
-            foreach (BepInEx.PluginInfo plugin in Chainloader.PluginInfos.Values)
+            if (Chainloader.PluginInfos.ContainsKey(guid))
             {
-                Plugin.Debug($"Checking against {plugin.Metadata.GUID}");
-                if (plugin.Metadata.GUID == guid)
-                {
-                    Plugin.Debug($"has mod!");
-                    return true;
-                }
+                Plugin.Debug($"has mod!");
+                return true;
             }
             return false;
         }

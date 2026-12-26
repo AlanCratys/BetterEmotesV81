@@ -1,3 +1,13 @@
+# 1.2.1
+
+- **启动探测与日志优化**：将可选兼容插件检测（`Patcher.hasMod`）由遍历全部已装插件改为 `Chainloader.PluginInfos` O(1) 哈希直查，消除大型整合包开启 Debug 时的数百行启动扫描刷屏；同步将 `LCVR` 状态探测改为目标程序集 O(1) 反射直查。
+- **系列图标焕新**：升级为 `ALAN_TEAM` 统一视觉体系 `V81.04` 图标（经典手势 · BETTEREMOTES），并同步重绘入口（`draw_icon.py` / `thunderstore/icon.ps1`）。联机协议与动作逻辑与 `1.2.0` 完全兼容互通。
+
+## English
+
+- **Startup probe & log optimization**: Switched optional compatibility detection (`Patcher.hasMod`) from scanning every loaded plugin to O(1) `Chainloader.PluginInfos.ContainsKey` lookup (eliminating hundreds of startup debug log lines in large modpacks), and upgraded `LCVR` flag detection to O(1) direct assembly lookup.
+- **Series icon refresh**: Updated the package icon to the `ALAN_TEAM` `V81.04` series artwork (with synchronized `draw_icon.py` / `thunderstore/icon.ps1`). Fully wire-compatible with `1.2.0` and original `1.5.8`.
+
 # 1.2.0
 
 - **原版 BetterEmotes 1.5.8 双向互通**：可与保留原版 1.5.8 的队友互看动作、停止与自定义牌文；当房主运行 V81 1.2.0 时，后进房或重连的原版 1.5.8 队友也能自动收到房内正在进行的动作与牌文。
