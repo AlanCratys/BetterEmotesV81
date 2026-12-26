@@ -106,4 +106,4 @@ Paired V81 players can exchange actions and sign text with a stock host. Reconne
 代码按 MIT 开源，对应源码见下方链接。第三方资源由各自权利人保留权利。本项目的开发、文档与图标绘制使用了 AI 辅助。
 Code is available under MIT. Third-party assets are excluded. AI assisted development, documentation and original icon design.
 
-[完整对应源码与构建说明 · Corresponding source and build files · v1.2.0](https://github.com/AlanCratys/BetterEmotesV81/tree/v1.2.0)
+[完整对应源码与构建说明 · Corresponding source and build files · v1.2.1](https://github.com/AlanCratys/BetterEmotesV81/tree/v1.2.1)
